@@ -1,0 +1,48 @@
+{
+  "realm": "medicare",
+  "enabled": true,
+  "passwordPolicy": "length(12)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "roles": { "realm": [
+    {"name":"ADMIN"}, {"name":"MEDECIN"}, {"name":"INFIRMIER"}, {"name":"PHARMACIEN"},
+    {"name":"LABORANTIN"}, {"name":"COMPTABLE"}, {"name":"PATIENT"}, {"name":"SERVICE"}
+  ]},
+  "clients": [
+    {
+      "clientId": "medicare-core",
+      "secret": "${CORE_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:8080/*", "https://localhost:8443/*"],
+      "protocolMappers": [
+        {"name":"groups","protocol":"openid-connect","protocolMapper":"oidc-usermodel-realm-role-mapper",
+         "config":{"claim.name":"groups","multivalued":"true","jsonType.label":"String","id.token.claim":"true","access.token.claim":"true"}},
+        {"name":"audience","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
+         "config":{"included.custom.audience":"medicare-api","access.token.claim":"true"}}
+      ]
+    },
+    {
+      "clientId": "medicare-service",
+      "secret": "${SERVICE_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {"name":"audience","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
+         "config":{"included.custom.audience":"medicare-api","access.token.claim":"true"}}
+      ]
+    }
+  ],
+  "users": [
+    {"username":"admin1","enabled":true,"firstName":"Admin","lastName":"Demo","email":"admin1@medicare.test","emailVerified":true,"realmRoles":["ADMIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"medecin1","enabled":true,"firstName":"Medecin","lastName":"Demo","email":"medecin1@medicare.test","emailVerified":true,"realmRoles":["MEDECIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"infirmier1","enabled":true,"firstName":"Infirmier","lastName":"Demo","email":"infirmier1@medicare.test","emailVerified":true,"realmRoles":["INFIRMIER"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"pharmacien1","enabled":true,"firstName":"Pharmacien","lastName":"Demo","email":"pharmacien1@medicare.test","emailVerified":true,"realmRoles":["PHARMACIEN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"laborantin1","enabled":true,"firstName":"Laborantin","lastName":"Demo","email":"laborantin1@medicare.test","emailVerified":true,"realmRoles":["LABORANTIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"comptable1","enabled":true,"firstName":"Comptable","lastName":"Demo","email":"comptable1@medicare.test","emailVerified":true,"realmRoles":["COMPTABLE"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"patient1","enabled":true,"firstName":"Patient","lastName":"Demo","email":"patient1@medicare.test","emailVerified":true,"realmRoles":["PATIENT"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"service-account-medicare-service","enabled":true,"serviceAccountClientId":"medicare-service","realmRoles":["SERVICE"]}
+  ]
+}

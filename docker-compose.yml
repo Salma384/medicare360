@@ -61,7 +61,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
@@ -70,6 +70,11 @@ services:
       KC_DB_USERNAME: ${POSTGRES_USER}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+      CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET}
+      SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
     ports: ["127.0.0.1:8180:8080"]
     networks: [frontend, backend, data]
     depends_on:
