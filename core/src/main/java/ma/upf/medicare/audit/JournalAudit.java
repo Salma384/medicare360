@@ -32,4 +32,5 @@ public class JournalAudit {
     public String getEntite() { return entite; }
     public String getEntiteId() { return entiteId; }
     public String getAdresseIp() { return adresseIp; }
+    public Instant getDateAction() { return dateAction; }
 }
