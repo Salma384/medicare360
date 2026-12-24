@@ -4,11 +4,16 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.Valid;
+import ma.upf.medicare.audit.Audite;
+import jakarta.annotation.security.RolesAllowed;
 
 @Stateless
 public class PatientService {
     @PersistenceContext
     EntityManager em;
+
+@Audite(action = "CREATION", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
 
     public PatientDTO creer(@Valid PatientDTO dto) {
         verifierCin(dto.cin());
@@ -17,6 +22,9 @@ public class PatientService {
         em.persist(p);
         return versDto(p);
     }
+
+@Audite(action = "MODIFICATION", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
 
     public PatientDTO modifier(Long id, @Valid PatientDTO dto) {
         Patient p = trouver(id);
@@ -31,9 +39,15 @@ public class PatientService {
         return versDto(p);
     }
 
+@Audite(action = "ARCHIVAGE", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
+
     public void archiver(Long id) {
         trouver(id).archive = true;
     }
+
+@Audite(action = "LECTURE", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
 
     public PatientDTO consulter(Long id) {
         return versDto(trouver(id));
