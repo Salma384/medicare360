@@ -61,6 +61,9 @@ services:
 
   core:
     build: ./core
+    environment:
+      OIDC_ISSUER: http://keycloak:8080/realms/medicare
+      CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET}
     ports: ["127.0.0.1:8080:8080"]
     networks: [frontend, backend, data]
     depends_on:
@@ -84,6 +87,8 @@ services:
       KC_DB_USERNAME: ${POSTGRES_USER}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET}
       SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
