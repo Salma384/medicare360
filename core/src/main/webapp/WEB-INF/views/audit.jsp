@@ -5,6 +5,10 @@
 <head><title>Journal d'audit</title></head>
 <body>
   <h1>Journal d'audit</h1>
+  <form method="post" action="${pageContext.request.contextPath}/logout">
+    <input type="hidden" name="_csrf" value="${sessionScope.csrfToken}">
+    <button type="submit">Se déconnecter</button>
+  </form>
   <p><a href="${pageContext.request.contextPath}/admin/audit/export">Exporter en CSV</a></p>
   <table border="1">
     <tr><th>Date (UTC)</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>ID</th><th>IP</th></tr>
