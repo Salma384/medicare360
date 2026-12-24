@@ -1,5 +1,6 @@
 package ma.upf.medicare.web;
 
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.HttpConstraint;
 import jakarta.servlet.annotation.ServletSecurity;
 import jakarta.servlet.annotation.WebServlet;
@@ -14,11 +15,11 @@ import java.util.stream.Stream;
     {"ADMIN", "MEDECIN", "INFIRMIER", "PHARMACIEN", "LABORANTIN", "COMPTABLE", "PATIENT"}))
 public class ProfilServlet extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        var roles = Stream.of("ADMIN", "MEDECIN", "INFIRMIER", "PHARMACIEN",
-                "LABORANTIN", "COMPTABLE", "PATIENT").filter(req::isUserInRole).toList();
-        resp.setContentType("text/plain;charset=UTF-8");
-        resp.getWriter().println("Utilisateur : " + req.getUserPrincipal().getName());
-        resp.getWriter().println("Rôles : " + roles);
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        req.setAttribute("utilisateur", req.getUserPrincipal().getName());
+        req.setAttribute("roles", Stream.of("ADMIN", "MEDECIN", "INFIRMIER", "PHARMACIEN",
+                "LABORANTIN", "COMPTABLE", "PATIENT").filter(req::isUserInRole).toList());
+        req.getRequestDispatcher("/WEB-INF/views/profil.jsp").forward(req, resp);
     }
 }
