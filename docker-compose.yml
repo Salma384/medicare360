@@ -63,6 +63,8 @@ services:
     build: ./core
     environment:
       OIDC_ISSUER: http://keycloak:8080/realms/medicare
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET}
     ports: ["127.0.0.1:8080:8080"]
     networks: [frontend, backend, data]
