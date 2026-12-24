@@ -4,12 +4,14 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.Valid;
+import ma.upf.medicare.audit.Audite;
 
 @Stateless
 public class PatientService {
     @PersistenceContext
     EntityManager em;
 
+@Audite(action = "CREATION", entite = "Patient")
     public PatientDTO creer(@Valid PatientDTO dto) {
         verifierCin(dto.cin());
         Patient p = new Patient();
@@ -18,6 +20,7 @@ public class PatientService {
         return versDto(p);
     }
 
+@Audite(action = "MODIFICATION", entite = "Patient")
     public PatientDTO modifier(Long id, @Valid PatientDTO dto) {
         Patient p = trouver(id);
         if (p.version != dto.version()) {
@@ -31,10 +34,12 @@ public class PatientService {
         return versDto(p);
     }
 
+@Audite(action = "ARCHIVAGE", entite = "Patient")
     public void archiver(Long id) {
         trouver(id).archive = true;
     }
 
+@Audite(action = "LECTURE", entite = "Patient")
     public PatientDTO consulter(Long id) {
         return versDto(trouver(id));
     }
