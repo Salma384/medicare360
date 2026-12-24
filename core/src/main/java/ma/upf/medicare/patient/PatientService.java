@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.Valid;
 import ma.upf.medicare.audit.Audite;
+import jakarta.annotation.security.RolesAllowed;
 
 @Stateless
 public class PatientService {
@@ -12,6 +13,8 @@ public class PatientService {
     EntityManager em;
 
 @Audite(action = "CREATION", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
+
     public PatientDTO creer(@Valid PatientDTO dto) {
         verifierCin(dto.cin());
         Patient p = new Patient();
@@ -21,6 +24,8 @@ public class PatientService {
     }
 
 @Audite(action = "MODIFICATION", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
+
     public PatientDTO modifier(Long id, @Valid PatientDTO dto) {
         Patient p = trouver(id);
         if (p.version != dto.version()) {
@@ -35,11 +40,15 @@ public class PatientService {
     }
 
 @Audite(action = "ARCHIVAGE", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN"})
+
     public void archiver(Long id) {
         trouver(id).archive = true;
     }
 
 @Audite(action = "LECTURE", entite = "Patient")
+@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+
     public PatientDTO consulter(Long id) {
         return versDto(trouver(id));
     }

@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import ma.upf.medicare.audit.Audite;
 import ma.upf.medicare.patient.Patient;
 import ma.upf.medicare.patient.PatientException;
+import jakarta.annotation.security.RolesAllowed;
 
 @Stateless
 public class DossierService {
@@ -13,16 +14,22 @@ public class DossierService {
     EntityManager em;
 
     @Audite(action = "LECTURE", entite = "DossierMedical")
+@RolesAllowed({"MEDECIN", "INFIRMIER"})
+
     public DossierDTO consulter(Long patientId) {
         return versDto(patientId, trouver(patientId));
     }
 
     @Audite(action = "MODIFICATION", entite = "DossierMedical")
+@RolesAllowed("MEDECIN")
+
     public void definirGroupeSanguin(Long patientId, String groupe) {
         trouver(patientId).groupeSanguin = groupe;
     }
 
     @Audite(action = "MODIFICATION", entite = "DossierMedical")
+@RolesAllowed("MEDECIN")
+
     public void ajouterAntecedent(Long patientId, String libelle) {
         Antecedent a = new Antecedent();
         a.libelle = libelle;
@@ -30,6 +37,8 @@ public class DossierService {
     }
 
     @Audite(action = "MODIFICATION", entite = "DossierMedical")
+@RolesAllowed("MEDECIN")
+
     public void ajouterAllergie(Long patientId, String libelle) {
         Allergie a = new Allergie();
         a.libelle = libelle;
@@ -37,6 +46,8 @@ public class DossierService {
     }
 
     @Audite(action = "MODIFICATION", entite = "DossierMedical")
+@RolesAllowed("MEDECIN")
+
     public void ajouterTraitement(Long patientId, String libelle) {
         Traitement t = new Traitement();
         t.libelle = libelle;
