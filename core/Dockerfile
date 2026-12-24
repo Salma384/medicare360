@@ -11,8 +11,15 @@ RUN printf '%s\n' 'embed-server' \
   '/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql)' \
   'data-source add --name=MedicareDS --jndi-name=java:jboss/datasources/MedicareDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/core_db --user-name=${env.POSTGRES_USER:medicare} --password=${env.POSTGRES_PASSWORD:change_me}' \
   '/subsystem=undertow/application-security-domain=other:write-attribute(name=integrated-jaspi,value=false)' \
+  '/subsystem=undertow:write-attribute(name=statistics-enabled,value=true)' \
+  '/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=record-request-start-time,value=true)' \
+  '/subsystem=metrics:write-attribute(name=security-enabled,value=false)' \
+  '/subsystem=metrics:write-attribute(name=exposed-subsystems,value=["*"])' \
+  '/subsystem=metrics:write-attribute(name=prefix,value=wildfly)' \
+  '/subsystem=health:write-attribute(name=security-enabled,value=false)' \
   'stop-embedded-server' > /tmp/setup.cli \
   && /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/setup.cli \
   && rm -rf /opt/jboss/wildfly/standalone/configuration/standalone_xml_history /opt/jboss/wildfly/bin/client
 COPY --from=build /app/target/medicare.war /opt/jboss/wildfly/standalone/deployments/
 USER jboss
+CMD ["/opt/jboss/wildfly/bin/standalone.sh", "-b", "0.0.0.0", "-bmanagement", "0.0.0.0"]
