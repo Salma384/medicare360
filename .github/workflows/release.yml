@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Connexion à GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Construction et publication
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sha="${GITHUB_SHA::7}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for dockerfile in $(find . -name Dockerfile); do
+            dossier=$(dirname "$dockerfile")
+            image="ghcr.io/$owner/medicare360-$(basename "$dossier")"
+            docker build -t "$image:$version" -t "$image:sha-$sha" "$dossier"
+            docker push "$image:$version"
+            docker push "$image:sha-$sha"
+          done
