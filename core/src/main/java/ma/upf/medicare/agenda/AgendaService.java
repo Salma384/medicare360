@@ -9,11 +9,30 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import ma.upf.medicare.personnel.Medecin;
+import jakarta.annotation.Resource;
+import jakarta.ejb.SessionContext;
 
 @Stateless
 public class AgendaService {
     @PersistenceContext
     EntityManager em;
+
+    @Resource
+    SessionContext ctx;
+
+    private void verifierProprietaire(Long medecinId) {
+        if (ctx.isCallerInRole("ADMIN")) {
+            return;
+        }
+        long total = em.createQuery("SELECT COUNT(m) FROM Medecin m "
+                        + "WHERE m.id = :id AND m.login = :login", Long.class)
+                .setParameter("id", medecinId)
+                .setParameter("login", ctx.getCallerPrincipal().getName())
+                .getSingleResult();
+        if (total == 0) {
+            throw new AgendaException("Vous ne pouvez modifier que votre agenda");
+        }
+    }
 
     static List<LocalTime> decouper(LocalTime debut, LocalTime fin, int duree) {
         if (duree != 15 && duree != 20 && duree != 30) {
@@ -29,6 +48,7 @@ public class AgendaService {
 
     @RolesAllowed({"ADMIN", "MEDECIN"})
     public int generer(Long medecinId, LocalDate jour, LocalTime debut, LocalTime fin, int duree) {
+	verifierProprietaire(medecinId);
         Medecin medecin = trouverMedecin(medecinId);
         if (em.find(JourFerie.class, jour) != null || enConge(medecinId, jour)) {
             return 0;
@@ -60,6 +80,7 @@ public class AgendaService {
 
     @RolesAllowed({"ADMIN", "MEDECIN"})
     public void ajouterConge(Long medecinId, LocalDate debut, LocalDate fin) {
+	verifierProprietaire(medecinId);
         if (fin.isBefore(debut)) {
             throw new AgendaException("La fin précède le début");
         }
