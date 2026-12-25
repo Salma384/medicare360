@@ -1,0 +1,93 @@
+package ma.upf.medicare.dashboard.web;
+
+import jakarta.ejb.EJB;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.HttpConstraint;
+import jakarta.servlet.annotation.ServletSecurity;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.security.Principal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import ma.upf.medicare.dashboard.model.DashboardPeriod;
+import ma.upf.medicare.dashboard.model.DashboardSnapshotDto;
+import ma.upf.medicare.dashboard.service.DashboardCacheService;
+import ma.upf.medicare.web.model.NavigationMenuBuilder;
+
+/**
+ * MVC controller for the F-30 executive & departmental dashboard.
+ * Restricted server-side to ADMIN, MEDECIN, COMPTABLE, and PHARMACIEN roles.
+ */
+@WebServlet(name = "DashboardServlet", urlPatterns = {"/dashboard"})
+@ServletSecurity(@HttpConstraint(rolesAllowed = {"ADMIN", "MEDECIN", "COMPTABLE", "PHARMACIEN"}))
+public class DashboardServlet extends HttpServlet {
+
+    static final String VIEW_PATH = "/WEB-INF/views/dashboard/dashboard.jsp";
+    static final String SESSION_LOCALE_ATTR = "medicareLocale";
+
+    @EJB
+    private DashboardCacheService dashboardCacheService;
+
+    public DashboardServlet() {
+    }
+
+    DashboardServlet(DashboardCacheService dashboardCacheService) {
+        this.dashboardCacheService = dashboardCacheService;
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        Principal principal = req.getUserPrincipal();
+        if (principal == null || principal.getName() == null || principal.getName().isBlank()) {
+            resp.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
+        }
+
+        List<String> roles = NavigationMenuBuilder.resolveUserRoles(req);
+        boolean authorized = roles.stream().anyMatch(
+                r -> "ADMIN".equals(r) || "MEDECIN".equals(r) || "COMPTABLE".equals(r) || "PHARMACIEN".equals(r));
+        if (!authorized) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Accès refusé au tableau de bord");
+            return;
+        }
+
+        Locale locale = resolveLocale(req);
+        boolean forceRefresh = "true".equalsIgnoreCase(req.getParameter("refresh"));
+        DashboardPeriod period = DashboardPeriod.last30Days(LocalDate.now());
+        DashboardSnapshotDto snapshot = dashboardCacheService.getDashboard(period, forceRefresh, Set.copyOf(roles));
+
+        req.setAttribute("currentLocale", locale.getLanguage());
+        req.setAttribute("principalName", principal.getName());
+        req.setAttribute("primaryRole", roles.isEmpty() ? "ADMIN" : roles.get(0));
+        req.setAttribute("menuItems", NavigationMenuBuilder.buildMenu(roles));
+        req.setAttribute("snapshot", snapshot);
+        req.setAttribute("cacheTtlSeconds", dashboardCacheService.getTtl().toSeconds());
+
+        req.getRequestDispatcher(VIEW_PATH).forward(req, resp);
+    }
+
+    private static Locale resolveLocale(HttpServletRequest req) {
+        String langParam = req.getParameter("lang");
+        HttpSession session = req.getSession(false);
+        if ("en".equalsIgnoreCase(langParam) || "fr".equalsIgnoreCase(langParam)) {
+            Locale chosen = Locale.forLanguageTag(langParam.toLowerCase(Locale.ROOT));
+            req.getSession(true).setAttribute(SESSION_LOCALE_ATTR, chosen);
+            return chosen;
+        }
+        if (session != null && session.getAttribute(SESSION_LOCALE_ATTR) instanceof Locale saved) {
+            return saved;
+        }
+        Locale reqLocale = req.getLocale();
+        if (reqLocale != null && "en".equalsIgnoreCase(reqLocale.getLanguage())) {
+            return Locale.ENGLISH;
+        }
+        return Locale.FRENCH;
+    }
+}

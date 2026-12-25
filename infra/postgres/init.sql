@@ -1,0 +1,5 @@
+CREATE DATABASE core_db;
+CREATE DATABASE pharmacy_db;
+CREATE DATABASE lab_db;
+CREATE DATABASE billing_db;
+CREATE DATABASE keycloak_db;
