@@ -3,6 +3,7 @@ package ma.upf.medicare.patient;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import ma.upf.medicare.personnel.Medecin;
 
 @Entity
 @NamedQuery(name = "Patient.compterParCin",
@@ -23,6 +24,8 @@ public class Patient {
     Contact contact = new Contact();
     String mutuelle;
     String numeroAdherent;
+    @ManyToOne(fetch = FetchType.LAZY)
+    Medecin medecinTraitant;
     boolean archive;
     LocalDateTime creeLe;
 
