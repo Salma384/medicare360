@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import ma.upf.medicare.teleconsultation.model.EntreeFileAttente;
@@ -199,6 +200,38 @@ public class WaitingRoomService {
 
     public long getAverageDurationMinutes() {
         return averageDurationMinutes;
+    }
+
+    /**
+     * Looks up a waiting room entry only if the authenticated participant (PATIENT or MEDECIN)
+     * belongs to that teleconsultation. Returns empty when not found or unauthorized.
+     */
+    public Optional<EntreeFileAttente> findEntryForParticipant(
+            String rendezVousId,
+            String userId,
+            String role) {
+        if (rendezVousId == null || rendezVousId.isBlank()
+                || userId == null || userId.isBlank()
+                || role == null) {
+            return Optional.empty();
+        }
+        String medecinId = doctorByAppointment.get(rendezVousId.trim());
+        if (medecinId == null) {
+            return Optional.empty();
+        }
+        DoctorQueue queue = queuesByDoctor.get(medecinId);
+        if (queue == null) {
+            return Optional.empty();
+        }
+        synchronized (queue) {
+            EntreeFileAttente entry = queue.entries.get(rendezVousId.trim());
+            if (entry == null) {
+                return Optional.empty();
+            }
+            boolean isAuthorized = ("PATIENT".equals(role) && userId.equals(entry.patientId()))
+                    || ("MEDECIN".equals(role) && userId.equals(entry.medecinId()));
+            return isAuthorized ? Optional.of(entry) : Optional.empty();
+        }
     }
 
     private PositionAttenteDto transitionByDoctor(

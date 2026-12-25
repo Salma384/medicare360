@@ -140,7 +140,14 @@
                 <section id="f29IntegrationSlot"
                          class="wr-card wr-f29-slot ${positionInfo.statut eq 'EN_COURS' ? '' : 'is-hidden'}"
                          data-rdv-id="<c:out value='${positionInfo.rendezVousId}' />">
-                    <p class="wr-muted"><fmt:message key="waiting.f29.placeholder" /></p>
+                    <div class="wr-footer-row">
+                        <p class="wr-muted"><fmt:message key="waiting.f29.placeholder" /></p>
+                        <a id="f29ChatLink"
+                           class="wr-btn wr-btn-primary"
+                           href="<c:url value='/teleconsultation/chat'><c:param name='consultationId' value='${positionInfo.rendezVousId}' /></c:url>">
+                            <fmt:message key="waiting.f29.open_chat" />
+                        </a>
+                    </div>
                 </section>
             </c:when>
 
