@@ -64,7 +64,9 @@ public class WaitingRoomDoctorServlet extends HttpServlet {
             };
             resp.setStatus(HttpServletResponse.SC_OK);
             resp.getWriter().write("{\"rendezVousId\":\"" + updated.rendezVousId()
-                    + "\",\"statut\":\"" + updated.statut().name() + "\"}");
+                    + "\",\"statut\":\"" + updated.statut().name()
+                    + "\",\"chatUrl\":\"" + req.getContextPath()
+                    + "/teleconsultation/chat?consultationId=" + updated.rendezVousId() + "\"}");
         } catch (WaitingRoomException ex) {
             int status = switch (ex.getErrorCode()) {
                 case NON_AUTORISE -> HttpServletResponse.SC_FORBIDDEN;

@@ -4,6 +4,8 @@
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ attribute name="title" required="true" rtexprvalue="true" %>
 <%@ attribute name="activePage" required="false" rtexprvalue="true" %>
+<%@ attribute name="extraCss" required="false" rtexprvalue="true" %>
+<%@ attribute name="extraJs" required="false" rtexprvalue="true" %>
 
 <fmt:setLocale value="${not empty currentLocale ? currentLocale : 'fr'}" />
 <fmt:setBundle basename="i18n.messages" />
@@ -15,7 +17,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><c:out value="${title}" /> — <fmt:message key="app.name" /></title>
     <link rel="stylesheet" href="<c:url value='/assets/css/app.css' />">
+    <c:if test="${not empty extraCss}">
+        <link rel="stylesheet" href="<c:url value='${extraCss}' />">
+    </c:if>
     <script src="<c:url value='/assets/js/app.js' />" defer></script>
+    <c:if test="${not empty extraJs}">
+        <script src="<c:url value='${extraJs}' />" defer></script>
+    </c:if>
 </head>
 <body class="app-shell">
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
