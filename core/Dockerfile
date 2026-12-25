@@ -12,6 +12,8 @@ RUN printf '%s\n' 'embed-server' \
   'data-source add --name=MedicareDS --jndi-name=java:jboss/datasources/MedicareDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/core_db --user-name=${env.POSTGRES_USER:medicare} --password=${env.POSTGRES_PASSWORD:change_me}' \
   '/subsystem=undertow/application-security-domain=other:write-attribute(name=integrated-jaspi,value=false)' \
   '/subsystem=undertow:write-attribute(name=statistics-enabled,value=true)' \
+  '/subsystem=logging/json-formatter=json:add' \
+  '/subsystem=logging/console-handler=CONSOLE:write-attribute(name=named-formatter,value=json)' \
   '/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=record-request-start-time,value=true)' \
   '/subsystem=metrics:write-attribute(name=security-enabled,value=false)' \
   '/subsystem=metrics:write-attribute(name=exposed-subsystems,value=["*"])' \
