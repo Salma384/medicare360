@@ -1,6 +1,0 @@
-# Utilisation :
-# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
-services:
-  core:
-    build: !reset null
-    image: ghcr.io/salma384/medicare360-core:${VERSION:-0.1.0}

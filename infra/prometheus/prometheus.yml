@@ -1,7 +1,0 @@
-global:
-  scrape_interval: 10s
-scrape_configs:
-  - job_name: core
-    fallback_scrape_protocol: PrometheusText0.0.4
-    static_configs:
-      - targets: ["core:9990"]
