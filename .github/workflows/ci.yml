@@ -20,10 +20,32 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Compilation et tests
+      - name: Compilation, tests et couverture
         run: |
           for pom in $(find . -name pom.xml -not -path '*/target/*'); do
             mvn -B -f "$pom" verify
+          done
+
+      - name: Résumé de la couverture
+        run: |
+          for csv in $(find . -path '*/target/site/jacoco/jacoco.csv'); do
+            awk -F, -v f="$csv" 'NR>1 {m+=$4; c+=$5} END {if (m+c) printf "%s : %.1f %%\n", f, 100*c/(m+c)}' "$csv" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Cache de la base NVD
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+
+      - name: Scan OWASP des dépendances
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          for pom in $(find . -name pom.xml -not -path '*/target/*'); do
+            mvn -B -f "$pom" org.owasp:dependency-check-maven:13.0.0:check \
+              -DnvdApiKeyEnvironmentVariable=NVD_API_KEY -DfailBuildOnCVSS=9
           done
 
       - name: Image Docker du coeur
