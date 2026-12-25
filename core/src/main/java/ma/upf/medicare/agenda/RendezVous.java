@@ -14,4 +14,7 @@ public class RendezVous {
     @OneToOne(optional = false)
     @JoinColumn(name = "creneau_id", unique = true)
     Creneau creneau;
+
+    @Enumerated(EnumType.STRING)
+    StatutRendezVous statut = StatutRendezVous.PREVU;
 }
