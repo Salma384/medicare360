@@ -10,6 +10,13 @@
     <failOnMissingWebXml>false</failOnMissingWebXml>
   </properties>
   <dependencies>
+    <!-- WildFly installs this driver as a server module during the image build. -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>

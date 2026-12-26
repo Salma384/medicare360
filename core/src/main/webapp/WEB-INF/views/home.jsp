@@ -57,4 +57,18 @@
     </section>
 
 
+    <c:if test="${userRoles.contains('MEDECIN')}">
+        <form id="doctor-queue" class="profile-panel" method="post" action="<c:url value='/teleconsultation/medecin/file'/>">
+            <h2>${currentLocale eq 'en' ? 'Remote consultation' : 'Téléconsultation'}</h2>
+            <input type="hidden" name="_csrf" value="<c:out value='${sessionScope.csrfToken}'/>">
+            <label>${currentLocale eq 'en' ? 'Appointment ID' : 'Identifiant du rendez-vous'}
+                <input name="rdvId" maxlength="100" required>
+            </label>
+            <button name="action" value="ready">${currentLocale eq 'en' ? 'Ready' : 'Prêt'}</button>
+            <button name="action" value="start">${currentLocale eq 'en' ? 'Start chat' : 'Démarrer le chat'}</button>
+            <button name="action" value="complete">${currentLocale eq 'en' ? 'Finish' : 'Terminer'}</button>
+            <button name="action" value="cancel">${currentLocale eq 'en' ? 'Cancel' : 'Annuler'}</button>
+            <output aria-live="polite"></output>
+        </form>
+    </c:if>
 </ui:layout>

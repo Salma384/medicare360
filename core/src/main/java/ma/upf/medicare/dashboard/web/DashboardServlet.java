@@ -104,6 +104,9 @@ public class DashboardServlet extends HttpServlet {
         req.setAttribute("primaryRole", roles.isEmpty() ? "ADMIN" : roles.get(0));
         req.setAttribute("menuItems", NavigationMenuBuilder.buildMenu(roles));
         req.setAttribute("snapshot", snapshot);
+        if (snapshot != null && snapshot.generatedAt() != null)
+            req.setAttribute("generated", java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'")
+                    .withZone(java.time.ZoneOffset.UTC).format(snapshot.generatedAt()));
         req.setAttribute("cacheTtlSeconds", dashboardCacheService.getTtl().toSeconds());
 
         req.getRequestDispatcher(VIEW_PATH).forward(req, resp);

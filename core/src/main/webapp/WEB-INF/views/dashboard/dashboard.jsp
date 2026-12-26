@@ -16,7 +16,7 @@
                 <fmt:message key="dashboard.period.label" /> :
                 <strong><c:out value="${snapshot.period().startDate()}" /> → <c:out value="${snapshot.period().endDate()}" /></strong>
                 · <fmt:message key="dashboard.updated.label" /> :
-                <strong><c:out value="${snapshot.generatedAt()}" /></strong>
+                <strong><c:out value="${generated}" /></strong>
                 · <fmt:message key="dashboard.cache.ttl" /> :
                 <c:out value="${cacheTtlSeconds}" /> <fmt:message key="dashboard.cache.unit" />
             </p>
