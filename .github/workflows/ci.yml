@@ -69,3 +69,16 @@ jobs:
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+
+      - name: Test de démarrage de l'application
+        run: |
+          cp .env.example .env
+          docker compose up -d --build core
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8080/medicare/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs core | tail -50
+          exit 1
