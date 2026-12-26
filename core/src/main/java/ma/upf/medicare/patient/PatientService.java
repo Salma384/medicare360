@@ -63,7 +63,7 @@ public class PatientService {
     @Resource
     SessionContext ctx;
 
-    @RolesAllowed({"ADMIN", "MEDECIN"})
+    @RolesAllowed("ADMIN")
     @Audite(action = "AFFECTATION_MEDECIN", entite = "Patient")
     public void affecterMedecin(Long patientId, Long medecinId) {
         Medecin m = em.find(Medecin.class, medecinId);
