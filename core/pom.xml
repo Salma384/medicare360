@@ -55,6 +55,11 @@
       <plugin>
         <artifactId>maven-war-plugin</artifactId>
         <version>3.4.0</version>
+        <configuration>
+          <webResources>
+            <resource><directory>ui</directory><includes><include>dist/**</include></includes><targetPath>assets/ui</targetPath></resource>
+          </webResources>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.jacoco</groupId>

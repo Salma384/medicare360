@@ -24,6 +24,8 @@
     <c:if test="${not empty extraJs}">
         <script src="<c:url value='${extraJs}' />" defer></script>
     </c:if>
+    <link rel="stylesheet" href="<c:url value='/assets/ui/dist/workspace.css'/>">
+    <script type="module" src="<c:url value='/assets/ui/dist/workspace.js'/>"></script>
 </head>
 <body class="app-shell">
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
@@ -51,13 +53,13 @@
             <div class="sidebar-group-label"><fmt:message key="sidebar.group.workspace" /></div>
             <ul class="sidebar-nav">
                 <c:forEach var="item" items="${menuItems}">
-                    <c:if test="${item.available}">
+                    <c:if test="${item.available()}">
                         <li class="sidebar-item">
-                            <a href="<c:url value='${item.path}' />"
-                               class="sidebar-link ${activePage eq item.id ? 'is-active' : ''}"
-                               title="<fmt:message key='${item.labelKey}' />">
-                                <span class="sidebar-icon"><ui:icon name="${item.iconName}" /></span>
-                                <span class="sidebar-label"><fmt:message key="${item.labelKey}" /></span>
+                            <a href="<c:url value='${item.path()}' />"
+                               class="sidebar-link ${activePage eq item.id() ? 'is-active' : ''}"
+                               title="<fmt:message key='${item.labelKey()}' />">
+                                <span class="sidebar-icon"><ui:icon name="${item.iconName()}" /></span>
+                                <span class="sidebar-label"><fmt:message key="${item.labelKey()}" /></span>
                             </a>
                         </li>
                     </c:if>
@@ -67,13 +69,13 @@
             <div class="sidebar-group-label"><fmt:message key="sidebar.group.modules" /></div>
             <ul class="sidebar-nav">
                 <c:forEach var="item" items="${menuItems}">
-                    <c:if test="${not item.available}">
+                    <c:if test="${not item.available()}">
                         <li class="sidebar-item">
                             <span class="sidebar-link is-disabled"
                                   aria-disabled="true"
-                                  title="<fmt:message key='${item.labelKey}' />">
-                                <span class="sidebar-icon"><ui:icon name="${item.iconName}" /></span>
-                                <span class="sidebar-label"><fmt:message key="${item.labelKey}" /></span>
+                                  title="<fmt:message key='${item.labelKey()}' />">
+                                <span class="sidebar-icon"><ui:icon name="${item.iconName()}" /></span>
+                                <span class="sidebar-label"><fmt:message key="${item.labelKey()}" /></span>
                                 <span class="soon-pill"><fmt:message key="sidebar.badge.soon" /></span>
                             </span>
                         </li>
@@ -106,6 +108,7 @@
             </div>
 
             <div class="header-right">
+                <div id="preferences"></div>
                 <nav class="lang-switch" aria-label="<fmt:message key='header.lang.label' />">
                     <a href="<c:url value='/home'><c:param name='lang' value='fr' /></c:url>"
                        class="lang-btn ${currentLocale eq 'fr' ? 'is-active' : ''}">FR</a>
@@ -113,7 +116,7 @@
                        class="lang-btn ${currentLocale eq 'en' ? 'is-active' : ''}">EN</a>
                 </nav>
 
-                <div class="user-badge">
+                <a href="<c:url value='/profil'/>" class="user-badge">
                     <div class="user-avatar" aria-hidden="true">
                         <c:out value="${not empty principalName ? principalName.substring(0, 1).toUpperCase() : 'U'}" />
                     </div>
@@ -121,7 +124,7 @@
                         <span class="user-name"><c:out value="${principalName}" /></span>
                         <span class="user-role"><fmt:message key="role.${primaryRole}" /></span>
                     </div>
-                </div>
+                </a>
             </div>
         </header>
 

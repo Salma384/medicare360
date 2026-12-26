@@ -1,7 +1,15 @@
+FROM node:24-alpine AS ui
+WORKDIR /ui
+COPY ui/package*.json ./
+RUN npm ci
+COPY ui/ ./
+RUN npm run build
+
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src
+COPY --from=ui /ui/dist ./ui/dist
 RUN mvn -B package -DskipTests
 
 FROM quay.io/wildfly/wildfly:42.0.1.Final-jdk21
