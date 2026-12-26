@@ -35,7 +35,7 @@ public class DashboardCacheService {
     private static final String TTL_PROPERTY = "medicare.dashboard.cache.ttl.seconds";
 
     private final ConcurrentHashMap<DashboardPeriod, CacheEntry> cache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<DashboardPeriod, Object> locks = new ConcurrentHashMap<>();
+    private final Object[] locks = java.util.stream.Stream.generate(Object::new).limit(32).toArray();
 
     @EJB
     private DashboardCalculatorService calculatorService;
@@ -100,7 +100,7 @@ public class DashboardCacheService {
             return existing.snapshot();
         }
 
-        Object lock = locks.computeIfAbsent(period, p -> new Object());
+        Object lock = locks[Math.floorMod(period.hashCode(), locks.length)];
         synchronized (lock) {
             Instant lockedNow = clock.instant();
             CacheEntry lockedExisting = cache.get(period);
@@ -138,7 +138,6 @@ public class DashboardCacheService {
                 break;
             }
             cache.remove(oldestKey);
-            locks.remove(oldestKey);
         }
     }
 
