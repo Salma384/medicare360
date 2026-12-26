@@ -4,7 +4,7 @@
 
 - Branche vérifiée : `feature/F-15-catalogue`.
 - Portée : uniquement `services/pharmacy-service/`.
-- État Git initial : sources et wrapper du module non suivis; aucun diff suivi. Aucun fichier supprimé.
+- Au début de la reprise du 26 décembre, `git status --short` était vide.
 - Cahier des charges consulté visuellement depuis `C:\Users\pc\Downloads\Projet_01_MediCare360.pdf`.
 - Références confirmées : §5.4 / F-15 (page 5), exigences REST JAX-RS/OpenAPI/versionnement `/api/v1` (page 9), répartition E3 (page 13), architecture Pharmacy (page 3).
 - Java 21.0.13.1 Temurin et Maven 3.10.2 confirmés.
@@ -17,22 +17,24 @@
 - [x] Auditer les composants F-15 et corriger les anomalies de tri déterministe et d’ApiError sur erreur de tri.
 - [x] Finaliser les 5 endpoints Lots et leurs tests MockMvc : 40 réussis.
 - [x] Documenter l’API OpenAPI/Swagger; springdoc 2.10.2 compatible Spring Boot 3.5.x.
-- [x] Ajouter les tests d’intégration PostgreSQL 16 et Failsafe; ils sont découverts mais ignorés faute de moteur Docker.
-- [x] Ajouter la collection Postman v2.1 et l’environnement; les deux JSON sont valides, Newman et l’API réelle n’ont pas été exécutés.
-- [ ] Vérifier la base partagée et le parcours HTTP réel : bloqué, Docker non joignable; aucune donnée n’a été modifiée.
+- [x] Exécuter les sept tests auparavant ignorés sur PostgreSQL 16 avec Testcontainers.
+- [x] Exécuter la collection Postman complète avec Newman.
+- [x] Vérifier les tables et les contraintes par lecture SQL et contrôler le nettoyage des deux médicaments et deux lots créés.
 - [x] Compléter README, rapport final et ce suivi avec les résultats mesurés.
-- [x] `mvnw clean verify` sous Java 21 : BUILD SUCCESS; tests Failsafe explicitement ignorés faute de Docker.
+- [x] Générer le JAR sous Java 21 avec `clean verify`.
 - [x] Branche conservée; aucun fichier hors Pharmacy modifié, aucune commande Git de publication exécutée.
 
-## Résultats
+## Correction du test de clé étrangère
+
+`@NotNull` rejetait le parent nul avant PostgreSQL. Une référence à un médicament absent permet désormais de vérifier le code SQL `23503` dans le conteneur isolé.
 
 ## Résultats réels
 
 - Régression de référence : 87/87 réussis.
-- Suite finale Surefire : 130 tests comptabilisés, 129 réussis, 0 échec, 0 erreur, 1 ignoré (contexte JPA/PostgreSQL).
-- Suite finale Failsafe : 6 tests comptabilisés, 0 réussite, 0 échec, 0 erreur, 6 ignorés (Testcontainers ne trouve pas de moteur Docker).
-- Total Maven : 136, dont 129 réussis et 7 ignorés; `clean verify` se termine avec BUILD SUCCESS mais validation PostgreSQL incomplète.
+- Surefire a réussi 130/130 tests, dont le contexte JPA.
+- Failsafe a réussi 5/5 tests repository et 1/1 parcours REST.
+- Le 26 décembre 2026, `mvnw clean verify` a produit `BUILD SUCCESS`. Les 136 tests ont réussi (130 Surefire et 6 Failsafe), dont les 87 historiques et les 7 précédemment ignorés. Aucun échec, aucune erreur, aucun test ignoré.
 - OpenAPI/Swagger MockMvc : 2/2 réussis, dont vérification des 11 opérations et de `/swagger-ui/index.html`.
-- Postman : 38 requêtes dans une collection v2.1; validation JSON réussie; 0 requête exécutée.
+- Newman 6.2.3 a exécuté les 38 requêtes et les 38 assertions sans échec sur le JAR local connecté à PostgreSQL 16.16. Actuator `UP`, Swagger HTTP 200 et 11 opérations OpenAPI. Comptages avant et après identiques, 0 médicament et 0 lot.
 - JAR : `target/pharmacy-service-0.0.1-SNAPSHOT.jar`, 60 093 582 octets.
 - Voir `F15_FINAL_REPORT.md` pour les statuts d’acceptation, les fichiers, les signatures et les commandes manuelles.

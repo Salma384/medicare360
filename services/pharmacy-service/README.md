@@ -24,7 +24,7 @@ Les technologies présentes dans le module sont Java 21, Spring Boot 3.5.8, Spri
 
 `lots` contient `id`, `numero_lot`, `date_expiration` (LocalDate), `quantite` (Integer >= 0) et `medicament_id`. La relation est ManyToOne obligatoire avec chargement LAZY. Le couple `(medicament_id, numero_lot)` est unique. Il n’y a pas de cascade de suppression du parent vers les lots. Une expiration passée reste enregistrable et est incluse dans le stock physique; la disponibilité FEFO relève de F-16.
 
-`LotRepository.calculerStockTotal` agrège la quantité de tous les lots, expirés inclus. `calculerStocksParMedicaments` groupe les totaux sur une page de médicaments pour éviter un calcul par médicament. L’intégration PostgreSQL qui force le flush est la preuve attendue des contraintes SQL; elle n’a pas pu s’exécuter dans cet environnement sans Docker. `ddl-auto: update` est gardé pour le développement; ce n’est pas une stratégie de migration versionnée et ne doit pas être utilisé comme migration de production.
+`LotRepository.calculerStockTotal` agrège la quantité de tous les lots, expirés inclus. `calculerStocksParMedicaments` groupe les totaux sur une page de médicaments pour éviter un calcul par médicament. Les tests PostgreSQL vérifient les contraintes uniques et la clé étrangère au flush. Le démarrage de validation utilise `ddl-auto=validate`. Le réglage de développement `update` ne remplace pas les migrations versionnées.
 
 ## Installation et lancement
 
@@ -114,11 +114,11 @@ Swagger UI : `http://localhost:8080/swagger-ui/index.html`. OpenAPI JSON : `http
 
 Les tests unitaires couvrent DTO, mappers et services; MockMvc couvre les contrats HTTP sans base. `PharmacyRepositoryIT` vérifie les recherches, contraintes et agrégats avec PostgreSQL 16. `PharmacyRestIntegrationIT` exerce un cycle REST réel sur PostgreSQL isolé.
 
-Résultats au 25/12/2026 : les 87 tests historiques passent. La validation finale `mvnw clean verify` termine avec BUILD SUCCESS : Surefire comptabilise 130 tests (129 réussis, 0 échec, 0 erreur, 1 ignoré) et Failsafe comptabilise 6 tests d’intégration (6 ignorés). Total : 136, 129 réussis et 7 ignorés. Les tests ignorés concernent le contexte JPA et PostgreSQL/Testcontainers; le moteur Docker Desktop était indisponible. Cela ne valide pas la persistance ni les contraintes réelles PostgreSQL.
+Le 26 décembre 2026, `mvnw clean verify` a produit `BUILD SUCCESS`. Les 136 tests ont réussi (130 Surefire et 6 Failsafe), dont les 87 historiques et les 7 précédemment ignorés. Aucun échec, aucune erreur, aucun test ignoré.
 
 ## Postman
 
-Importer `docs/postman/MediCare360-Pharmacy-F15.postman_collection.json` puis `docs/postman/MediCare360-Pharmacy-Local.postman_environment.json`. Sélectionner l’environnement Local et exécuter les dossiers dans l’ordre; les IDs créés sont conservés dans les variables de collection. Le dernier dossier remet à zéro et supprime uniquement les lots/médicaments créés par cette collection. Aucun secret n’est fourni. Les fichiers sont au format Collection v2.1; aucune exécution Newman n’est revendiquée.
+Importer `docs/postman/MediCare360-Pharmacy-F15.postman_collection.json` puis `docs/postman/MediCare360-Pharmacy-Local.postman_environment.json`. Sélectionner l’environnement Local et exécuter les dossiers dans l’ordre; les IDs créés sont conservés dans les variables d’environnement. Le dernier dossier remet à zéro et supprime uniquement les lots/médicaments créés par cette collection. Aucun secret n’est fourni. Newman 6.2.3 a exécuté les 38 requêtes et les 38 assertions sans échec sur le JAR local connecté à PostgreSQL 16.16.
 
 ## Limites et intégrations futures
 

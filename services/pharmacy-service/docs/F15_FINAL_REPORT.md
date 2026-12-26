@@ -1,23 +1,29 @@
 # Rapport final — F-15 Catalogue des médicaments et des lots
 
-Date de validation : 25 décembre 2026. Branche contrôlée : `feature/F-15-catalogue`.
+Date de validation : 26 décembre 2026. Branche contrôlée : `feature/F-15-catalogue`.
 
 ## A. Résumé exécutif
 
-Objectif : finaliser F-15 dans le microservice Pharmacy, uniquement dans le périmètre E3. L’état initial contenait les entités, repositories, DTO, mappers, services, handlers d’erreur et le contrôleur médicaments; le contrôleur des lots et les validations/documentations associées manquaient.
+Cette validation porte uniquement sur le catalogue et les lots F-15 de `services/pharmacy-service` (E3). Les fonctionnalités étaient déjà implémentées au début de cette reprise.
 
-État final : les 11 routes REST sont implémentées et documentées; le contrôleur lots dispose de 40 tests MockMvc; les tests unitaires existants et les nouveaux tests passent. OpenAPI JSON et Swagger UI sont vérifiés dans un contexte de test sans base. Les tests d’intégration PostgreSQL et le test de démarrage ont été ajoutés et sont détectés par Maven, mais ils ont été ignorés parce que le moteur Docker n’était pas accessible. Aucun parcours HTTP contre une vraie instance PostgreSQL n’a été exécuté.
+Le 26 décembre 2026, `mvnw clean verify` a produit `BUILD SUCCESS`. Les 136 tests ont réussi (130 Surefire et 6 Failsafe), dont les 87 historiques et les 7 précédemment ignorés. Aucun échec, aucune erreur, aucun test ignoré. Newman 6.2.3 a exécuté les 38 requêtes et les 38 assertions sans échec sur le JAR local connecté à PostgreSQL 16.16.
 
-**Verdict : F-15 IMPLÉMENTÉ MAIS VALIDATION INCOMPLÈTE.** `mvnw clean verify` a fini par BUILD SUCCESS; ce résultat ne couvre pas la validation PostgreSQL, qui reste bloquée par l’absence de Docker.
+**F-15 TERMINÉ ET VALIDÉ.**
 
 ## B. État Git
 
 - Branche initiale et finale : `feature/F-15-catalogue`.
-- État initial : fichiers du module Pharmacy non suivis; `git diff --stat` vide. Le PDF fourni était aussi déjà non suivi à la racine (`docs/Projet_01_MediCare360.pdf`).
-- État final observé : `??` pour les fichiers du module (`.gitattributes`, `.gitignore`, `.mvn/`, `README.md`, `docs/`, wrappers Maven, `pom.xml`, `src/`) et le PDF racine déjà présent. Aucun fichier supprimé.
-- Comme les sources du module étaient déjà non suivies à l’arrivée, Git présente les répertoires en bloc; la distinction ci-dessous est l’inventaire de travail constaté, pas une comparaison de fichiers suivis.
-- Fichiers existants modifiés : `pom.xml`; `src/main/java/ma/upf/medicare/pharmacy/controller/MedicamentController.java`; `src/main/java/ma/upf/medicare/pharmacy/dto/request/MedicamentRequest.java`; `src/main/java/ma/upf/medicare/pharmacy/dto/request/LotRequest.java`; `src/main/java/ma/upf/medicare/pharmacy/exception/GlobalExceptionHandler.java`; `src/test/java/ma/upf/medicare/pharmacy/PharmacyServiceApplicationTests.java`; `src/test/java/ma/upf/medicare/pharmacy/controller/MedicamentControllerTest.java`.
-- Fichiers créés : `README.md`; `docs/F15_PROGRESS.md`; `docs/F15_FINAL_REPORT.md`; `docs/postman/MediCare360-Pharmacy-F15.postman_collection.json`; `docs/postman/MediCare360-Pharmacy-Local.postman_environment.json`; `src/main/java/ma/upf/medicare/pharmacy/config/OpenApiConfiguration.java`; `src/main/java/ma/upf/medicare/pharmacy/controller/LotController.java`; `src/test/java/ma/upf/medicare/pharmacy/controller/LotControllerTest.java`; `src/test/java/ma/upf/medicare/pharmacy/controller/OpenApiDocumentationTest.java`; `src/test/java/ma/upf/medicare/pharmacy/repository/PharmacyRepositoryIT.java`; `src/test/java/ma/upf/medicare/pharmacy/PharmacyRestIntegrationIT.java`.
+- Avant la reprise, `git status --short` ne renvoyait aucune ligne.
+- Après validation, `git status --short` depuis la racine donne exactement les quatre modifications suivantes, hors index.
+
+```text
+ M services/pharmacy-service/README.md
+ M services/pharmacy-service/docs/F15_FINAL_REPORT.md
+ M services/pharmacy-service/docs/F15_PROGRESS.md
+ M services/pharmacy-service/src/test/java/ma/upf/medicare/pharmacy/repository/PharmacyRepositoryIT.java
+```
+
+Aucun ajout ni suppression dans les sources. Les sorties locales ignorées sous `target/` incluent le JAR, les rapports Maven et l’environnement Newman exporté dans `f15-run.json`. Les évolutions applicatives décrites plus bas précèdent cette reprise.
 - Aucun fichier hors `services/pharmacy-service/` n’a été modifié; le PDF officiel à la racine n’a pas été modifié.
 - Aucun `git add`, commit, push, pull, fetch, merge, rebase, reset, clean, stash, switch, checkout ni Pull Request n’a été effectué.
 
@@ -79,7 +85,7 @@ services/pharmacy-service/
 - `MedicamentRepository extends JpaRepository<Medicament, Long>` : `findByCode(String)`, `existsByCode(String)`, `existsByCodeAndIdNot(String, Long)`, `findByNomContainingIgnoreCase(String, Pageable)`.
 - `LotRepository extends JpaRepository<Lot, Long>` : `findByMedicamentId(Long)`, `findByMedicamentIdAndNumeroLot(Long, String)`, `existsByMedicamentIdAndNumeroLot(Long, String)`, `existsByMedicamentIdAndNumeroLotAndIdNot(Long, String, Long)`, `existsByMedicamentId(Long)`, `calculerStockTotal(Long)`, `calculerStocksParMedicaments(List<Long>)`.
 - `calculerStockTotal` utilise `COALESCE(SUM(l.quantite), 0)` sans filtre d’expiration. `calculerStocksParMedicaments` fait un `GROUP BY` sur les IDs d’une page, évitant une requête par médicament. Le service ajoute 0 pour les médicaments absents du résultat agrégé.
-- Ces contraintes et requêtes sont présentes dans le code, mais les tests qui les forcent dans PostgreSQL n’ont pas tourné. La présence effective des tables/contraintes dans `pharmacy_db` reste non vérifiée.
+- Lecture SQL de `pharmacy_db` sur PostgreSQL 16.16 confirmant les deux tables `medicaments` et `lots`, chacune avec PK `id`, toutes les colonnes `NOT NULL`, `UNIQUE(code)`, `UNIQUE(medicament_id, numero_lot)` et la FK `lots.medicament_id → medicaments.id`. Aucun `CHECK` de non-négativité en base. Ces bornes sont contrôlées en Java. Les tests isolés reproduisent les violations SQL `23505` et `23503`.
 
 ## E. Contrats métier
 
@@ -141,25 +147,25 @@ Rapports générés par le `clean verify` final :
 | `MedicamentControllerTest` | MockMvc | 44 | 44 | 0 | 0 | 0 |
 | `LotControllerTest` | MockMvc | 40 | 40 | 0 | 0 | 0 |
 | `OpenApiDocumentationTest` | OpenAPI/Swagger MockMvc | 2 | 2 | 0 | 0 | 0 |
-| `PharmacyServiceApplicationTests` | contexte JPA | 1 | 0 | 0 | 0 | 1 |
-| `PharmacyRepositoryIT` | PostgreSQL/Testcontainers | 5 | 0 | 0 | 0 | 5 |
-| `PharmacyRestIntegrationIT` | REST/PostgreSQL/Testcontainers | 1 | 0 | 0 | 0 | 1 |
-| **Total** |  | **136** | **129** | **0** | **0** | **7** |
+| `PharmacyServiceApplicationTests` | contexte JPA | 1 | 1 | 0 | 0 | 0 |
+| `PharmacyRepositoryIT` | PostgreSQL/Testcontainers | 5 | 5 | 0 | 0 | 0 |
+| `PharmacyRestIntegrationIT` | REST/PostgreSQL/Testcontainers | 1 | 1 | 0 | 0 | 0 |
+| **Total** |  | **136** | **136** | **0** | **0** | **0** |
 
-Les 87 tests historiques sont confirmés : 8 + 3 + 15 + 17 + 44 = 87, tous réussis. Les deux tests OpenAPI vérifient `/v3/api-docs`, les 11 routes et `/swagger-ui/index.html` dans un contexte MockMvc sans JPA. La validation PostgreSQL n’est pas passée : Testcontainers a détecté qu’aucun environnement Docker valide n’était disponible. Ces 6 tests sont explicitement visibles comme ignorés dans Failsafe, pas supprimés.
+Les cinq premières classes totalisent 87/87 tests historiques. Surefire a réussi 130/130 tests, dont le chargement du contexte JPA avec PostgreSQL. Failsafe a réussi les six autres tests auparavant ignorés sur des conteneurs isolés. Les cinq tests repository couvrent la persistance, la recherche et le stock avec lots expirés, le code unique, le numéro unique par médicament, sa réutilisation pour un autre médicament et la clé étrangère. Le sixième vérifie le parcours REST du catalogue et des lots.
 
-Résultat Maven final : `BUILD SUCCESS` après `clean verify`, avec 7 tests ignorés. Les 38 requêtes Postman n’ont pas été exécutées; aucun test Newman ou parcours HTTP réel n’est revendiqué.
+Le 26 décembre 2026, `mvnw clean verify` a produit `BUILD SUCCESS`. Les 136 tests ont réussi (130 Surefire et 6 Failsafe), dont les 87 historiques et les 7 précédemment ignorés. Aucun échec, aucune erreur, aucun test ignoré.
 
 ## H. Vérifications techniques
 
 - Java : Eclipse Temurin 21.0.13.1; Maven Wrapper Maven 3.10.2; Spring Boot 3.5.8.
-- PostgreSQL demandé : version 16 dans `postgres:16-alpine` Testcontainers et dans le cahier de charges. Version réelle d’un serveur : non vérifiée, Docker indisponible.
+- Docker Desktop 4.94 et Engine 29.8.2 accessibles. PostgreSQL 16.16 (`postgres:16-alpine`) déjà sain sur `127.0.0.1:15432`. Port HTTP 8080 libre avant démarrage.
 - Springdoc : 2.10.2; Testcontainers : 1.21.3 (versions gérées/utilisées dans ce module).
 - Dépendances ajoutées : `springdoc-openapi-starter-webmvc-ui`; test `spring-boot-testcontainers`; test `testcontainers:junit-jupiter`; test `testcontainers:postgresql`. Le JDBC PostgreSQL existait déjà.
-- Deux repositories JPA sont déclarés. Détection réelle par un contexte connecté à PostgreSQL : non vérifiée.
-- Actuator Health du processus réel : non vérifié. Aucun serveur n’a été démarré.
-- OpenAPI et Swagger UI : 2/2 contrôles MockMvc passés, mais pas de navigation vers un serveur réel.
-- Port HTTP réel, connexion à `pharmacy_db`, tables/contraintes et requêtes HTTP réelles : non vérifiés.
+- Le JAR a démarré sans erreur en 13,202 s sur `127.0.0.1:8080`. Hibernate a validé `pharmacy_db` avec `ddl-auto=validate` pour ce lancement. Les deux repositories JPA, les services et les contrôleurs ont fonctionné pendant le parcours HTTP.
+- [Actuator](http://127.0.0.1:8080/actuator/health) a renvoyé `UP`. `GET /api/v1/medicaments?page=0&size=20` a renvoyé une page vide avec `totalElements=0` avant création.
+- [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) et son bundle JavaScript ont répondu HTTP 200. La configuration pointe sur `/v3/api-docs`.
+- [OpenAPI](http://127.0.0.1:8080/v3/api-docs) expose les 11 opérations sur 5 chemins, dont 6 opérations médicaments et 5 opérations lots.
 - JAR : `target/pharmacy-service-0.0.1-SNAPSHOT.jar`, 60 093 582 octets (environ 57,3 MiB), produit par `clean verify`; ignoré par `.gitignore`.
 - Aucun secret de connexion n’a été écrit dans le code/documents. La configuration utilise des variables d’environnement. Les textes `password=secret` des tests sont des sentinelles de non-divulgation, pas des identifiants réels.
 
@@ -168,10 +174,10 @@ Résultat Maven final : `BUILD SUCCESS` après `clean verify`, avec 7 tests igno
 - README : `services/pharmacy-service/README.md`.
 - Collection : `services/pharmacy-service/docs/postman/MediCare360-Pharmacy-F15.postman_collection.json` (Postman Collection v2.1; 38 requêtes comptées).
 - Environnement : `services/pharmacy-service/docs/postman/MediCare360-Pharmacy-Local.postman_environment.json` (8 variables : `baseUrl`, `medicamentId`, `medicamentCode`, `secondMedicamentId`, `lotId`, `secondLotId`, `numeroLot`, `testRunId`).
-- Les deux JSON ont été analysés avec `ConvertFrom-Json`; Newman n’est pas installé/disponible. Requêtes réellement exécutées : 0.
+- Newman 6.2.3 a exécuté les 38 requêtes et les 38 assertions sans échec sur le JAR local connecté à PostgreSQL 16.16. Une itération en 5,4 s avec `testRunId=1798323250809` et codes horodatés.
 - Import : Postman → Import → choisir les deux JSON → sélectionner `MediCare360 Pharmacy Local` → lancer la collection entière dans l’ordre des dossiers. Le script de prérequête crée un identifiant unique au démarrage du run; les tests enregistrent les IDs de réponse dans les variables. Le dernier dossier remet à zéro puis supprime uniquement les ressources enregistrées par la collection.
-- URLs prévues quand le service sera lancé : Swagger `http://localhost:8080/swagger-ui/index.html`; OpenAPI `http://localhost:8080/v3/api-docs`; Health `http://localhost:8080/actuator/health`.
-- Vérifications non faites : exécution Postman/Newman, parcours HTTP réel, health du processus lancé et nettoyage d’une base réelle. Aucun enregistrement de test n’a donc été créé dans la base locale par cette intervention.
+- Parcours réussi pour création, liste, recherche, pagination, tri, consultation par ID et code, modification, lots, quantités et stock total. Les scénarios négatifs ont confirmé 400 (validation), 404 (ressource absente ou lot d’un autre médicament), 405 (méthode), 409 (doublons, suppression avec stock ou lots) et 415 (format).
+- Nettoyage limité aux lots 1 et 2 puis aux médicaments 1 et 2 créés pendant ce parcours. Comptage SQL avant et après dans `pharmacy_db` identique, soit 0 médicament et 0 lot. Aucune donnée préexistante supprimée.
 
 ## J. Problèmes, corrections et décisions
 
@@ -184,14 +190,16 @@ Résultat Maven final : `BUILD SUCCESS` après `clean verify`, avec 7 tests igno
 7. Deux classes `*IT` ajoutent des vérifications repository/contrainte et parcours REST complet. Failsafe est configuré dans Maven pour `integration-test` et `verify`.
 8. `application.yaml` conserve le comportement de développement et `ddl-auto: update`; aucune migration ou base partagée n’a été altérée.
 
-Écarts/limitations : Docker n’étant pas disponible, les parties PostgreSQL, démarrage réel, Swagger/health sur port, et Postman en HTTP réel n’ont pas été validées. La suppression physique et l’édition directe de quantité restent des règles temporaires de F-15, documentées comme dépendances de F-18. La concurrence de mise à jour quantité n’a pas de verrou optimiste (`@Version`) dans le modèle actuel; les contraintes uniques protègent les doublons mais ne résolvent pas les conflits de stock concurrents de F-16/F-18.
+9. Au premier passage avec Docker, le parent nul du test `cleEtrangereDuLotEstObligatoire` déclenchait `@NotNull` avant l’envoi SQL. Le test utilise désormais `getReferenceById(Long.MAX_VALUE)` dans le conteneur isolé et exige `23503` à la racine de l’exception après `saveAndFlush`. Une erreur de compilation transitoire sur des DTO présents ne s’est pas reproduite au `clean verify` complet. Aucun changement du code métier.
+
+La suppression physique et l’édition directe de quantité restent des règles temporaires de F-15, documentées comme dépendances de F-18. La concurrence de mise à jour quantité n’a pas de verrou optimiste (`@Version`) dans le modèle actuel; les contraintes uniques protègent les doublons mais ne résolvent pas les conflits de stock concurrents de F-16/F-18.
 
 Les exigences fonctionnelles F-15 (catalogue, lots, expiration, quantités) et les contrats REST sont celles du cahier des charges. Le contrôle secondaire ID, le pattern de test Testcontainers et la suppression physique encadrée pour lots épuisés sont des choix de réalisation dans le modèle existant.
 
 ## K. Conformité au périmètre E3
 
 - Cahier consulté : `Projet_01_MediCare360.pdf`, fourni à `C:\Users\pc\Downloads\Projet_01_MediCare360.pdf`.
-- Références vérifiées : page 3 (architecture cœur Jakarta EE + microservices, Pharmacy en Spring Boot/Quarkus); page 5, §5.4 (F-15 = catalogue de médicaments, lots, dates de péremption et quantités; F-16/F-17/F-18 distincts); page 9 (contrat REST, DTO, erreurs centralisées, OpenAPI/Swagger, version `/api/v1`); page 13, §10 (E3 = microservices et intégration; Pharmacy F-15 à F-18).
+- Page 5, §5.4, F-15 couvre le catalogue, les lots, les dates de péremption et les quantités. Page 9, §7 présente les exigences REST, DTO, gestion des erreurs, documentation, versionnement et tests. Page 13, §10 attribue Pharmacy et l’intégration à E3. La vérification se limite à F-15.
 
 | Exigence F-15 / attribution | Réalisation | Fichiers |
 |---|---|---|
@@ -204,20 +212,20 @@ Les exigences fonctionnelles F-15 (catalogue, lots, expiration, quantités) et l
 
 Les contrôleurs Spring MVC sont les contrôleurs REST internes de Pharmacy (service Spring Boot indiqué dans l’état projet); ils ne constituent pas l’interface Web JSP/Servlet E2. Aucune délivrance FEFO, alerte, mouvement de stock, Gateway, Discovery, SOAP/JMS, Keycloak, infrastructure ou CI/CD n’a été implémenté.
 
-Les contrats à coordonner ensuite sont la consommation éventuelle du catalogue par le cœur E1, le routage Gateway/Discovery et les contrôles Keycloak relevant d’E4, ainsi que la présentation Web relevant d’E2. Aucun contrat inter-service direct n’était spécifié pour terminer F-15.
+E3 porte l’intégration et le routage Gateway/Discovery. Les points de coordination concernent le cœur et ses éventuels appels au catalogue avec E1, la présentation Web avec E2 et la sécurité Keycloak et l’infrastructure avec E4. Aucun changement externe requis pour cette validation locale.
 
-**Verdict de périmètre : CONFORME AU PÉRIMÈTRE E3.** La conformité de périmètre est vérifiée par les pages 5 et 13 et par l’inventaire des fichiers. Elle ne signifie pas que les critères d’intégration PostgreSQL sont tous validés.
+**Conforme au périmètre E3.** Les obligations fonctionnelles du §5.4 sont couvertes par Pharmacy. L’inventaire Git confirme que les changements restent dans ce seul module attribué à E3 au §10.
 
 ## L. Checklist d’acceptation finale
 
 | Critère | État | Preuve / limite |
 |---|---|---|
-| Cahier des charges consulté | VALIDÉ | PDF, pages 3, 5, 9, 13 consultées |
-| Périmètre E3 confirmé | VALIDÉ | §5.4 et §10, page 13 |
-| Entités JPA fonctionnelles | PARTIELLEMENT VALIDÉ | Modèle et annotations présents; pas de démarrage PostgreSQL réel |
-| Tables PostgreSQL vérifiées | BLOQUÉ | Docker indisponible; aucune requête SQL exécutée |
-| Contraintes SQL vérifiées | BLOQUÉ | Tests de contrainte écrits, 5 tests repository ignorés |
-| Repositories fonctionnels | PARTIELLEMENT VALIDÉ | Signatures/JPQL audités; intégration DB non exécutée |
+| Cahier des charges consulté | VALIDÉ | Pages 5, 9 et 13 |
+| Périmètre E3 confirmé | VALIDÉ | §5.4 p. 5 et §10 p. 13 |
+| Entités JPA fonctionnelles | VALIDÉ | Hibernate en mode validate |
+| Tables PostgreSQL vérifiées | VALIDÉ | Lecture SQL des deux tables |
+| Contraintes SQL vérifiées | VALIDÉ | PK, FK, NOT NULL et unicités confirmées |
+| Repositories fonctionnels | VALIDÉ | 5/5 tests repository |
 | DTO et validation fonctionnels | VALIDÉ | `DtoValidationTest` 8/8, MockMvc |
 | Mappers fonctionnels | VALIDÉ | `MapperTest` 3/3 |
 | Services métier fonctionnels | VALIDÉ | 32 tests service réussis |
@@ -227,15 +235,15 @@ Les contrats à coordonner ensuite sont la consommation éventuelle du catalogue
 | Tests unitaires réussis | VALIDÉ | classes DTO/mapper/services toutes vertes |
 | Tests MockMvc réussis | VALIDÉ | 84 tests contrôleurs réussis |
 | 87 tests précédents réussis | VALIDÉ | 87/87 confirmés en référence et dans le run final |
-| Tests d’intégration PostgreSQL réussis | BLOQUÉ | 6 ignorés, pas d’environnement Docker valide |
-| Swagger fonctionnel | VALIDÉ en MockMvc | `/swagger-ui/index.html` 200 dans test isolé; pas sur serveur réel |
-| OpenAPI JSON accessible | VALIDÉ en MockMvc | `/v3/api-docs`, 11 opérations, test passé |
-| Collection Postman complète | VALIDÉ syntaxiquement | 38 requêtes, deux JSON valides |
-| Parcours HTTP réel validé | BLOQUÉ | aucun serveur lancé, aucune base joignable |
-| Données de test nettoyées | NON APPLICABLE | aucun enregistrement réel créé; nettoyage Postman limité aux IDs créés |
+| Tests d’intégration PostgreSQL réussis | VALIDÉ | 7/7 avec contexte JPA |
+| Swagger fonctionnel | VALIDÉ | HTML et JavaScript HTTP 200 |
+| OpenAPI JSON accessible | VALIDÉ | 11 opérations sur le serveur réel |
+| Collection Postman complète | VALIDÉ | 38 requêtes, 38 assertions réussies |
+| Parcours HTTP réel validé | VALIDÉ | Newman sur le JAR et PostgreSQL |
+| Données de test nettoyées | VALIDÉ | 0 médicament et 0 lot avant et après |
 | Documentation technique complète | VALIDÉE | README, suivi et rapport final présents |
-| Actuator Health UP réel | BLOQUÉ | le processus n’a pas été démarré |
-| Maven `clean verify` | VALIDÉ avec réserve | BUILD SUCCESS; 7 tests ignorés |
+| Actuator Health UP réel | VALIDÉ | UP sur 8080 |
+| Maven `clean verify` | VALIDÉ | BUILD SUCCESS avec 136/136 |
 | JAR généré | VALIDÉ | 60 093 582 octets dans `target/` |
 | Aucun secret exposé | VALIDÉ | secrets via variables; aucun secret réel dans les fichiers ajoutés |
 | Aucun fichier extérieur à Pharmacy modifié | VALIDÉ | statut Git; PDF racine préexistant non modifié |
@@ -250,9 +258,9 @@ Les contrats à coordonner ensuite sont la consommation éventuelle du catalogue
 - Les mutations quantité sont transactionnelles mais sans `@Version` ni verrouillage pessimiste. Avant délivrance concurrente, décider et tester la stratégie de verrouillage/versionnement, le comportement si les lots changent entre sélection et consommation, et l’idempotence de la requête.
 - F-17 dépend du seuil `Medicament.seuilAlerte` et des dates d’expiration, mais les alertes ne sont pas présentes.
 - F-18 devra enregistrer les entrées/sorties/ajustements et remplacer l’édition directe de quantité comme source durable de vérité; revoir suppression physique des lots/médicaments pour préserver l’historique.
-- Les contraintes uniques (code et médicament/numéro lot) sont définies par annotations; leur déploiement dans une base réelle reste à vérifier.
-- À vérifier avant F-16 : faire passer tous les IT sur Docker/PostgreSQL 16, valider la contrainte FK/unique et agrégats, décider du verrouillage, clarifier les dates de délivrance/heure et coordonner l’API Gateway/sécurité avec E4. Ne pas considérer ces décisions comme déjà prises.
-- Aucun blocage de code n’empêche d’étudier F-16; la preuve d’intégration PostgreSQL est la lacune actuelle.
+- PostgreSQL confirme les deux contraintes uniques et la FK. Le calcul du stock physique est testé sur PostgreSQL.
+- Restent à décider pour une future délivrance la date métier, le traitement du jour d’expiration, la stratégie de verrouillage et la coordination avec la sécurité E4.
+- F-16 n’a pas été commencée.
 
 ## N. Commandes de validation manuelle
 
@@ -265,17 +273,21 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
 docker compose ps postgres
-docker compose up -d postgres
+# Si nécessaire uniquement, démarrer PostgreSQL avec docker compose up -d postgres
 $env:POSTGRES_USER = (docker compose exec -T postgres printenv POSTGRES_USER).Trim()
 $env:POSTGRES_PASSWORD = (docker compose exec -T postgres printenv POSTGRES_PASSWORD).Trim()
 ```
 
-Exécuter `docker compose up -d postgres` seulement si ce service est arrêté et que l’utilisateur veut le démarrer; cette intervention ne l’a pas fait. Puis depuis `services/pharmacy-service` :
+PostgreSQL était déjà démarré. Pour reproduire la validation depuis `services/pharmacy-service`, après vérification de la disponibilité du port 8080, utiliser les variables de la même session.
 
 ```powershell
 .\mvnw.cmd -v
 .\mvnw.cmd clean verify
-.\mvnw.cmd spring-boot:run
+$env:PHARMACY_DB_URL = 'jdbc:postgresql://localhost:15432/pharmacy_db'
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO = 'validate'
+$env:SERVER_ADDRESS = '127.0.0.1'
+$env:SERVER_PORT = '8080'
+java -jar target/pharmacy-service-0.0.1-SNAPSHOT.jar
 ```
 
 Dans une autre fenêtre :
@@ -285,8 +297,12 @@ Invoke-RestMethod -Uri "http://localhost:8080/actuator/health"
 Invoke-RestMethod -Uri "http://localhost:8080/api/v1/medicaments?page=0&size=20"
 ```
 
-Ouvrir `http://localhost:8080/swagger-ui/index.html`, vérifier `http://localhost:8080/v3/api-docs`, importer les deux JSON du dossier `docs/postman/`, sélectionner l’environnement local et lancer les dossiers dans l’ordre. Le dernier dossier Postman supprime seulement les données créées par cette exécution; ne lancer ce dossier qu’après la création effective des identifiants de cette collection.
+Depuis le module, sur une base locale dédiée avec les identifiants de test initialement vides, exécuter la collection entière dans l’ordre. Vérifier les comptages avant et après.
+
+```powershell
+npx.cmd --yes newman@6 run docs/postman/MediCare360-Pharmacy-F15.postman_collection.json -e docs/postman/MediCare360-Pharmacy-Local.postman_environment.json --env-var baseUrl=http://127.0.0.1:8080
+```
 
 ## Verdict final obligatoire
 
-**F-15 IMPLÉMENTÉ MAIS VALIDATION INCOMPLÈTE** — contrôleurs, tests unitaires/MockMvc/OpenAPI, documentation et `clean verify` sont présents; 129 tests passent. Les 7 tests liés à JPA/PostgreSQL restent explicitement ignorés faute de moteur Docker, et le démarrage/HTTP réel n’a donc pas été démontré.
+**F-15 TERMINÉ ET VALIDÉ.**

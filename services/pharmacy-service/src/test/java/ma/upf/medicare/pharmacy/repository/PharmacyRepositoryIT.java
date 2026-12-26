@@ -12,6 +12,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -82,9 +83,13 @@ class PharmacyRepositoryIT {
 
     @Test
     void cleEtrangereDuLotEstObligatoire() {
-        Lot orphan = lot(null, "ORPHAN", 1, LocalDate.now().plusDays(1));
+        // Une référence non nulle franchit @NotNull et laisse PostgreSQL vérifier la FK.
+        Medicament absent = medicamentRepository.getReferenceById(Long.MAX_VALUE);
+        Lot orphan = lot(absent, "ORPHAN", 1, LocalDate.now().plusDays(1));
         assertThatThrownBy(() -> lotRepository.saveAndFlush(orphan))
-            .isInstanceOf(DataIntegrityViolationException.class);
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .rootCause().isInstanceOfSatisfying(SQLException.class,
+                cause -> assertThat(cause.getSQLState()).isEqualTo("23503"));
     }
 
     private Medicament medicament(String code, String nom) {
