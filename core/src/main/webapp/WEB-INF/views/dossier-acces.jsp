@@ -9,8 +9,10 @@
   <h2>Déléguer l'accès</h2>
   <form method="post">
     <input type="hidden" name="_csrf" value="${sessionScope.csrfToken}">
-    <input name="confrere" placeholder="Login du confrère" required>
-    <input name="jours" type="number" min="1" max="30" value="7" required>
+    <label for="confrere">Confrère</label>
+    <input id="confrere" name="confrere" placeholder="Login du confrère" required>
+    <label for="jours">Jours</label>
+    <input id="jours" name="jours" type="number" min="1" max="30" value="7" required>
     <button type="submit">Déléguer</button>
   </form>
 </body>

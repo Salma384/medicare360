@@ -9,6 +9,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import ma.upf.medicare.dossier.DossierService;
 import ma.upf.medicare.security.AccesRefuseException;
 import ma.upf.medicare.security.DelegationService;
@@ -16,34 +18,49 @@ import ma.upf.medicare.security.DelegationService;
 @WebServlet("/dossiers/*")
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"MEDECIN", "INFIRMIER"}))
 public class DossierServlet extends HttpServlet {
+    private static final Logger LOG = Logger.getLogger(DossierServlet.class.getName());
+
     @EJB
-    private DossierService dossiers;
+    transient DossierService dossiers;
     @EJB
-    private DelegationService delegations;
+    transient DelegationService delegations;
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-            throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         try {
             req.setAttribute("dossier", dossiers.consulter(identifiant(req)));
             req.getRequestDispatcher("/WEB-INF/views/dossier-acces.jsp").forward(req, resp);
         } catch (AccesRefuseException e) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            erreur(resp, HttpServletResponse.SC_FORBIDDEN);
         } catch (NumberFormatException e) {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            erreur(resp, HttpServletResponse.SC_NOT_FOUND);
+        } catch (ServletException | IOException e) {
+            LOG.log(Level.SEVERE, "Affichage du dossier impossible", e);
+            erreur(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
         try {
             delegations.deleguer(identifiant(req), req.getParameter("confrere"),
                     Integer.parseInt(req.getParameter("jours")));
             resp.sendRedirect(req.getRequestURI());
         } catch (AccesRefuseException e) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            erreur(resp, HttpServletResponse.SC_FORBIDDEN);
+        } catch (IOException e) {
+            LOG.log(Level.SEVERE, "Redirection impossible", e);
+            erreur(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         } catch (RuntimeException e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            erreur(resp, HttpServletResponse.SC_BAD_REQUEST);
+        }
+    }
+
+    private void erreur(HttpServletResponse resp, int code) {
+        try {
+            resp.sendError(code);
+        } catch (IOException e) {
+            LOG.log(Level.SEVERE, "Envoi de l'erreur impossible", e);
         }
     }
 
