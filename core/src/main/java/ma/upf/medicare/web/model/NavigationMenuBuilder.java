@@ -24,11 +24,13 @@ public final class NavigationMenuBuilder {
 
     private static final Map<String, List<MenuItem>> ROLE_MENUS = Map.of(
             "ADMIN", List.of(
+                    new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
                     new MenuItem("admin-users", "nav.admin.users", "nav.admin.users.desc", null, "users", false),
                     new MenuItem("admin-audit", "nav.admin.audit", "nav.admin.audit.desc", null, "shield", false),
                     new MenuItem("admin-health", "nav.admin.health", "nav.admin.health.desc", "/health", "activity", true)
             ),
             "MEDECIN", List.of(
+                    new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
                     new MenuItem("med-patients", "nav.medecin.patients", "nav.medecin.patients.desc", null, "folder", false),
                     new MenuItem("med-consultations", "nav.medecin.consultations", "nav.medecin.consultations.desc", null, "stethoscope", false),
                     new MenuItem("med-planning", "nav.medecin.planning", "nav.medecin.planning.desc", null, "calendar", false)
@@ -38,6 +40,7 @@ public final class NavigationMenuBuilder {
                     new MenuItem("inf-gardes", "nav.infirmier.gardes", "nav.infirmier.gardes.desc", null, "calendar", false)
             ),
             "PHARMACIEN", List.of(
+                    new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
                     new MenuItem("phar-stock", "nav.pharmacien.stock", "nav.pharmacien.stock.desc", null, "pill", false),
                     new MenuItem("phar-ordonnances", "nav.pharmacien.ordonnances", "nav.pharmacien.ordonnances.desc", null, "clipboard", false)
             ),
@@ -46,6 +49,7 @@ public final class NavigationMenuBuilder {
                     new MenuItem("lab-resultats", "nav.laborantin.resultats", "nav.laborantin.resultats.desc", null, "file", false)
             ),
             "COMPTABLE", List.of(
+                    new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
                     new MenuItem("comp-factures", "nav.comptable.factures", "nav.comptable.factures.desc", null, "receipt", false),
                     new MenuItem("comp-mutuelles", "nav.comptable.mutuelles", "nav.comptable.mutuelles.desc", null, "building", false)
             ),
