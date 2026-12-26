@@ -38,14 +38,19 @@ public class WaitingRoomService {
             .thenComparing(EntreeFileAttente::heureArrivee)
             .thenComparingLong(EntreeFileAttente::numeroOrdre);
 
-    private final TeleconsultationAppointmentProvider appointmentProvider;
+    @Inject
+    private TeleconsultationAppointmentProvider appointmentProvider;
     private final Clock clock;
     private final long averageDurationMinutes;
     private final AtomicLong sequenceGenerator = new AtomicLong(0L);
     private final Map<String, DoctorQueue> queuesByDoctor = new ConcurrentHashMap<>();
     private final Map<String, String> doctorByAppointment = new ConcurrentHashMap<>();
 
-    @Inject
+    public WaitingRoomService() {
+        this.clock = Clock.systemUTC();
+        this.averageDurationMinutes = resolveConfiguredDuration();
+    }
+
     public WaitingRoomService(TeleconsultationAppointmentProvider appointmentProvider) {
         this(appointmentProvider, Clock.systemUTC(), resolveConfiguredDuration());
     }
