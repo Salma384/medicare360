@@ -54,6 +54,7 @@ public final class NavigationMenuBuilder {
                     new MenuItem("comp-mutuelles", "nav.comptable.mutuelles", "nav.comptable.mutuelles.desc", null, "building", false)
             ),
             "PATIENT", List.of(
+                    new MenuItem("waiting", "nav.waiting", "nav.waiting.desc", "/teleconsultation/attente", "calendar", true),
                     new MenuItem("pat-dossier", "nav.patient.dossier", "nav.patient.dossier.desc", null, "folder", false),
                     new MenuItem("pat-rdv", "nav.patient.rdv", "nav.patient.rdv.desc", null, "calendar", false),
                     new MenuItem("pat-factures", "nav.patient.factures", "nav.patient.factures.desc", null, "receipt", false)
