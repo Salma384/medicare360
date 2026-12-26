@@ -62,7 +62,10 @@ public class DashboardServlet extends HttpServlet {
         boolean forceRefresh = "true".equalsIgnoreCase(req.getParameter("refresh"));
         resp.setHeader("Cache-Control", "private, no-store");
         DashboardPeriod period;
+        String format;
         try {
+            format = DashboardFilters.value(req, "export");
+            if (format != null && !Set.of("pdf","xlsx").contains(format)) throw new IllegalArgumentException();
             period = DashboardFilters.parse(req, roles.contains("MEDECIN") && !roles.contains("ADMIN")
                     ? principal.getName() : null);
         } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
@@ -71,6 +74,21 @@ public class DashboardServlet extends HttpServlet {
         }
         DashboardSnapshotDto snapshot = dashboardCacheService.getDashboard(period, forceRefresh, Set.copyOf(roles));
 
+        if (format != null) {
+            byte[] bytes;
+            try {
+                bytes = DashboardReport.render(snapshot, locale, format);
+            } catch (IOException | RuntimeException failure) {
+                resp.sendError(500);
+                return;
+            }
+            resp.setContentType(format.equals("pdf") ? "application/pdf"
+                    : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            resp.setHeader("Content-Disposition", "attachment; filename=medicare-" + period.endDate() + "." + format);
+            resp.setContentLength(bytes.length);
+            resp.getOutputStream().write(bytes);
+            return;
+        }
         if ("/dashboard/data".equals(req.getServletPath())) {
             resp.setContentType("application/json;charset=UTF-8");
             try (var json = jakarta.json.bind.JsonbBuilder.create()) {

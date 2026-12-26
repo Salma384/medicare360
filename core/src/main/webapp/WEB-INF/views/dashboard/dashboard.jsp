@@ -39,6 +39,8 @@
             <input name="end" type="date" required value="<c:out value='${snapshot.period().endDate()}'/>">
         </label>
         <button class="dash-btn" name="refresh" value="true"><fmt:message key="dashboard.action.refresh"/></button>
+        <button class="dash-btn" name="export" value="pdf">PDF</button>
+        <button class="dash-btn" name="export" value="xlsx">Excel</button>
         <output hidden><fmt:message key="dashboard.error"/></output>
     </form>
     <div id="charts"></div>
