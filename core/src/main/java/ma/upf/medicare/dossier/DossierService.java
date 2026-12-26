@@ -10,6 +10,9 @@ import jakarta.annotation.security.RolesAllowed;
 
 @Stateless
 public class DossierService {
+    @jakarta.ejb.EJB
+    ma.upf.medicare.security.ControleAcces acces;
+
     @PersistenceContext
     EntityManager em;
 
@@ -55,6 +58,7 @@ public class DossierService {
     }
 
     private DossierMedical trouver(Long patientId) {
+        acces.verifier(patientId);
         var resultats = em.createQuery(
                 "SELECT d FROM DossierMedical d WHERE d.patient.id = :id", DossierMedical.class)
                 .setParameter("id", patientId)
