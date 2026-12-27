@@ -75,6 +75,17 @@ public class ListeAttenteService {
         RegleRM01.proposer(em, r.creneau, maintenant, evenements);
     }
 
+    /** Après le rendez-vous : présent ou absent. Les absences alimentent le blocage RM-06. */
+    @RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+    @Audite(action = "CLOTURE", entite = "RendezVous")
+    public void cloturer(Long rdvId, boolean present) {
+        RendezVous r = trouverPrevu(rdvId);
+        if (r.creneau.debut.isAfter(LocalDateTime.now())) {
+            throw new AgendaException("Ce rendez-vous n'a pas encore eu lieu");
+        }
+        r.statut = present ? StatutRendezVous.HONORE : StatutRendezVous.ABSENT;
+    }
+
     static boolean annulable(LocalDateTime debut, LocalDateTime maintenant) {
         return !maintenant.plusHours(2).isAfter(debut);
     }

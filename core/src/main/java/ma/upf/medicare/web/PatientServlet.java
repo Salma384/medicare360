@@ -18,6 +18,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import ma.upf.medicare.consultation.ConsultationException;
+import ma.upf.medicare.consultation.HistoriqueService;
 import ma.upf.medicare.dossier.DossierService;
 import ma.upf.medicare.patient.PatientDTO;
 import ma.upf.medicare.patient.PatientException;
@@ -36,6 +38,8 @@ public class PatientServlet extends HttpServlet {
     transient PatientService patients;
     @EJB
     transient DossierService dossiers;
+    @EJB
+    transient HistoriqueService historique;
     @Resource
     transient Validator validator;
 
@@ -55,7 +59,7 @@ public class PatientServlet extends HttpServlet {
         } catch (AccesRefuseException e) {
             erreur(resp, HttpServletResponse.SC_FORBIDDEN);
             return;
-        } catch (PatientException e) {
+        } catch (PatientException | ConsultationException e) {
             req.setAttribute("erreur", e.getMessage());
         } catch (NumberFormatException | DateTimeParseException e) {
             req.setAttribute("saisieInvalide", true);
@@ -89,6 +93,11 @@ public class PatientServlet extends HttpServlet {
             }
             case "affecter" -> patients.affecterMedecin(id, Long.valueOf(req.getParameter("medecin")));
             case "dossier" -> completer(req, id);
+            case "hospitaliser" -> {
+                String sortie = texte(req, "sortie");
+                historique.hospitaliser(id, LocalDate.parse(req.getParameter("entree")),
+                        sortie == null ? null : LocalDate.parse(sortie), texte(req, "motif"));
+            }
             default -> throw new PatientException("Action inconnue");
         }
         return "?ok=1&id=" + id;

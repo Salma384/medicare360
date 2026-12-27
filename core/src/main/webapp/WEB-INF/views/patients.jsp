@@ -101,6 +101,15 @@
                 </form>
             </c:if>
             <c:if test="${medecin}">
+                <h2><fmt:message key="patients.hospitalisation"/></h2>
+                <form method="post">${csrf}
+                    <input type="hidden" name="action" value="hospitaliser">
+                    <input type="hidden" name="id" value="${patient.id}">
+                    <label><fmt:message key="patients.entree"/> <input type="date" name="entree" required></label>
+                    <label><fmt:message key="patients.sortie"/> <input type="date" name="sortie"></label>
+                    <label><fmt:message key="patients.motif"/> <input name="motif" required></label>
+                    <button type="submit"><fmt:message key="patients.enregistrer"/></button>
+                </form>
                 <h2><fmt:message key="patients.completer"/></h2>
                 <form method="post">${csrf}
                     <input type="hidden" name="action" value="dossier">

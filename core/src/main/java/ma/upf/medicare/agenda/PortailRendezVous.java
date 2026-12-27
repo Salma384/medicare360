@@ -45,6 +45,20 @@ public class PortailRendezVous {
                 .toList();
     }
 
+    /** Rendez-vous passés qui attendent le constat de présence. */
+    public List<Choix> aCloturer(Long patientId) {
+        Long cible = patientCible(patientId);
+        return em.createQuery("SELECT r FROM RendezVous r WHERE r.patient.id = :id "
+                        + "AND r.statut = :s AND r.creneau.debut <= :now ORDER BY r.creneau.debut",
+                        RendezVous.class)
+                .setParameter("id", cible)
+                .setParameter("s", StatutRendezVous.PREVU)
+                .setParameter("now", LocalDateTime.now())
+                .getResultList().stream()
+                .map(r -> new Choix(r.id, FORMAT.format(r.creneau.debut)))
+                .toList();
+    }
+
     public List<Choix> propositions(Long patientId) {
         Long cible = patientCible(patientId);
         return em.createQuery("SELECT a FROM AttenteRendezVous a WHERE a.patient.id = :id "

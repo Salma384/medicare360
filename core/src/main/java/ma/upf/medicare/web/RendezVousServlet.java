@@ -113,6 +113,13 @@ public class RendezVousServlet extends HttpServlet {
             case "generer" -> agenda.generer(portail.medecinConnecte(),
                     LocalDate.parse(req.getParameter("jour")),
                     LocalTime.of(9, 0), LocalTime.of(12, 0), 30);
+            case "honore" -> attente.cloturer(nombre(req, "id"), true);
+            case "absent" -> attente.cloturer(nombre(req, "id"), false);
+            case "conge" -> agenda.ajouterConge(portail.medecinConnecte(),
+                    LocalDate.parse(req.getParameter("debut")),
+                    LocalDate.parse(req.getParameter("fin")));
+            case "ferie" -> agenda.ajouterJourFerie(LocalDate.parse(req.getParameter("jour")),
+                    req.getParameter("libelle"));
             default -> throw new AgendaException("Action inconnue");
         }
         req.setAttribute("ok", true);
@@ -174,6 +181,9 @@ public class RendezVousServlet extends HttpServlet {
                 Long id = choisi ? Long.valueOf(valeur.trim()) : null;
                 req.setAttribute("rendezVous", portail.rendezVous(id));
                 req.setAttribute("propositions", portail.propositions(id));
+                if (!req.isUserInRole("PATIENT")) {
+                    req.setAttribute("aCloturer", portail.aCloturer(id));
+                }
             }
         } catch (AgendaException e) {
             req.setAttribute("erreur", e.getMessage());
