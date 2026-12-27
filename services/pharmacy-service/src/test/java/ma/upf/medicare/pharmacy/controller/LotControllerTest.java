@@ -52,6 +52,12 @@ class LotControllerTest {
     @MockitoBean
     private LotService lotService;
 
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.service.StockMovementService stockMovementService;
+
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.mapper.MouvementStockMapper mouvementStockMapper;
+
     private LotRequest validRequest() {
         return new LotRequest("LOT-TEST-001", LocalDate.of(2028, 6, 30), 12);
     }

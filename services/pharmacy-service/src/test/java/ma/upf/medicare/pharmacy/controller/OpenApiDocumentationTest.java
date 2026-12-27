@@ -1,8 +1,12 @@
 package ma.upf.medicare.pharmacy.controller;
 
 import ma.upf.medicare.pharmacy.config.OpenApiConfiguration;
+import ma.upf.medicare.pharmacy.scheduler.AlerteScheduler;
+import ma.upf.medicare.pharmacy.service.AlerteService;
+import ma.upf.medicare.pharmacy.service.DelivranceService;
 import ma.upf.medicare.pharmacy.service.LotService;
 import ma.upf.medicare.pharmacy.service.MedicamentService;
+import ma.upf.medicare.pharmacy.service.StockMovementService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -34,6 +38,27 @@ class OpenApiDocumentationTest {
 
     @MockitoBean
     private LotService lotService;
+
+    @MockitoBean
+    private StockMovementService stockMovementService;
+
+    @MockitoBean
+    private DelivranceService delivranceService;
+
+    @MockitoBean
+    private AlerteService alerteService;
+
+    @MockitoBean
+    private AlerteScheduler alerteScheduler;
+
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.scheduler.OutboxPublisher outboxPublisher;
+
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.repository.DelivranceRepository delivranceRepository;
+
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.repository.PropositionCommandeRepository propositionCommandeRepository;
 
     @Test
     void openApiJsonExposeLesOnzeOperationsEtLesMetadonnees() throws Exception {

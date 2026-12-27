@@ -62,6 +62,9 @@ class MedicamentControllerTest {
     @MockitoBean
     private MedicamentService medicamentService;
 
+    @MockitoBean
+    private ma.upf.medicare.pharmacy.service.DelivranceService delivranceService;
+
     private MedicamentRequest buildValidRequest() {
         return new MedicamentRequest(
             "MED-TEST-001",
