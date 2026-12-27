@@ -125,4 +125,58 @@ class PatientServletTest {
         verify(vue, times(2)).forward(req, resp);
         assertEquals("Alami", patient.nom());
     }
+
+    @Test
+    void refuseLesSaisiesInattendues() throws IOException {
+        parametre("id", "1");
+        when(servlet.patients.consulter(1L)).thenReturn(patient);
+        parametre("action", "inconnue");
+        servlet.doPost(req, resp);
+        parametre("action", "dossier");
+        servlet.doPost(req, resp);
+        parametre("valeur", "x");
+        parametre("type", "autre");
+        servlet.doPost(req, resp);
+        parametre("action", "creer");
+        parametre("dateNaissance", "demain");
+        servlet.doPost(req, resp);
+
+        verify(req).setAttribute("erreur", "Action inconnue");
+        verify(req).setAttribute("erreur", "La valeur est vide");
+        verify(req).setAttribute("erreur", "Type inconnu");
+        verify(req).setAttribute("saisieInvalide", true);
+    }
+
+    @Test
+    void gereLesPannesDAffichage() throws ServletException, IOException {
+        parametre("nouveau", "1");
+        doThrow(new ServletException()).when(vue).forward(req, resp);
+        doThrow(new IOException()).when(resp).sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        servlet.doGet(req, resp);
+        parametre("action", "archiver");
+        parametre("id", "1");
+        doThrow(new IOException()).when(resp).sendRedirect("/patients?ok=1");
+        servlet.doPost(req, resp);
+        when(servlet.patients.medecins()).thenThrow(new AccesRefuseException());
+        servlet.doGet(req, resp);
+
+        verify(resp, times(2)).sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        verify(resp).sendError(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
+    void signaleUneRechercheMalSaisie() {
+        parametre("nom", "a");
+        parametre("naissance", "hier");
+        servlet.doGet(req, resp);
+        parametre("naissance", "2000-01-01");
+        parametre("medecin", "2");
+        parametre("page", "1");
+        when(servlet.patients.rechercher(any(), anyInt(), anyInt()))
+                .thenThrow(new PatientException("refusée"));
+        servlet.doGet(req, resp);
+
+        verify(req).setAttribute("saisieInvalide", true);
+        verify(req).setAttribute("erreur", "refusée");
+    }
 }

@@ -95,7 +95,8 @@
                 <form method="post">${csrf}
                     <input type="hidden" name="action" value="affecter">
                     <input type="hidden" name="id" value="${patient.id}">
-                    <select name="medecin"><c:forEach var="m" items="${medecins}"><option value="${m.id}"><c:out value="${m.libelle}"/></option></c:forEach></select>
+                    <label><fmt:message key="patients.medecin"/>
+                        <select name="medecin"><c:forEach var="m" items="${medecins}"><option value="${m.id}"><c:out value="${m.libelle}"/></option></c:forEach></select></label>
                     <button type="submit"><fmt:message key="patients.affecter"/></button>
                 </form>
             </c:if>
@@ -104,14 +105,15 @@
                 <form method="post">${csrf}
                     <input type="hidden" name="action" value="dossier">
                     <input type="hidden" name="id" value="${patient.id}">
+                    <label><fmt:message key="patients.completer"/>
                     <select name="type">
                         <option value="groupe"><fmt:message key="patients.groupe"/></option>
                         <option value="antecedent"><fmt:message key="patients.antecedent"/></option>
                         <option value="allergie"><fmt:message key="patients.allergie"/></option>
                         <option value="traitement"><fmt:message key="patients.traitement"/></option>
                         <option value="pathologie"><fmt:message key="patients.codePathologie"/></option>
-                    </select>
-                    <input name="valeur" required>
+                    </select></label>
+                    <label><fmt:message key="patients.valeur"/> <input name="valeur" required></label>
                     <button type="submit"><fmt:message key="patients.ajouter"/></button>
                 </form>
             </c:if>
