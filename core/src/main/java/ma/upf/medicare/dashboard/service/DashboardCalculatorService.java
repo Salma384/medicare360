@@ -74,7 +74,7 @@ public class DashboardCalculatorService {
                 calculateConsultations(period),
                 fetchRevenue(period),
                 calculateTop10Diagnostics(period),
-                fetchStockOuts()
+                period.scoped() ? StockOutIndicatorDto.unavailable("dashboard.status.scope") : fetchStockOuts()
         );
     }
 
@@ -166,6 +166,7 @@ public class DashboardCalculatorService {
     }
 
     public RevenueIndicatorDto fetchRevenue(DashboardPeriod period) {
+        if (period != null && period.scoped()) return RevenueIndicatorDto.unavailable("dashboard.status.scope");
         if (period == null || billingRevenueClient == null) {
             return RevenueIndicatorDto.unavailable("dashboard.status.unavailable_service");
         }

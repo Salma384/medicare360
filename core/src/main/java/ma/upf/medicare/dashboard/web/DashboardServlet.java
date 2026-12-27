@@ -24,7 +24,7 @@ import ma.upf.medicare.web.model.NavigationMenuBuilder;
  * MVC controller for the F-30 executive & departmental dashboard.
  * Restricted server-side to ADMIN, MEDECIN, COMPTABLE, and PHARMACIEN roles.
  */
-@WebServlet(name = "DashboardServlet", urlPatterns = {"/dashboard"})
+@WebServlet(name = "DashboardServlet", urlPatterns = {"/dashboard", "/dashboard/data"})
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"ADMIN", "MEDECIN", "COMPTABLE", "PHARMACIEN"}))
 public class DashboardServlet extends HttpServlet {
 
@@ -60,8 +60,26 @@ public class DashboardServlet extends HttpServlet {
 
         Locale locale = resolveLocale(req);
         boolean forceRefresh = "true".equalsIgnoreCase(req.getParameter("refresh"));
-        DashboardPeriod period = DashboardPeriod.last30Days(LocalDate.now());
+        resp.setHeader("Cache-Control", "private, no-store");
+        DashboardPeriod period;
+        try {
+            period = DashboardFilters.parse(req, roles.contains("MEDECIN") && !roles.contains("ADMIN")
+                    ? principal.getName() : null);
+        } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
+            resp.sendError(400);
+            return;
+        }
         DashboardSnapshotDto snapshot = dashboardCacheService.getDashboard(period, forceRefresh, Set.copyOf(roles));
+
+        if ("/dashboard/data".equals(req.getServletPath())) {
+            resp.setContentType("application/json;charset=UTF-8");
+            try (var json = jakarta.json.bind.JsonbBuilder.create()) {
+                json.toJson(DashboardData.of(snapshot), resp.getWriter());
+            } catch (Exception failure) {
+                throw new ServletException(failure);
+            }
+            return;
+        }
 
         req.setAttribute("currentLocale", locale.getLanguage());
         req.setAttribute("principalName", principal.getName());
