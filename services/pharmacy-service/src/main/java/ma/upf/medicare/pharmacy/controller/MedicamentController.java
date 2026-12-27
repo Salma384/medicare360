@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Positive;
 import ma.upf.medicare.pharmacy.dto.request.MedicamentRequest;
 import ma.upf.medicare.pharmacy.dto.response.MedicamentResponse;
 import ma.upf.medicare.pharmacy.dto.response.PageResponse;
+import ma.upf.medicare.pharmacy.dto.response.StockDisponibleResponse;
+import ma.upf.medicare.pharmacy.service.DelivranceService;
 import ma.upf.medicare.pharmacy.service.MedicamentService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -52,9 +54,11 @@ public class MedicamentController {
     );
 
     private final MedicamentService medicamentService;
+    private final DelivranceService delivranceService;
 
-    public MedicamentController(MedicamentService medicamentService) {
+    public MedicamentController(MedicamentService medicamentService, DelivranceService delivranceService) {
         this.medicamentService = medicamentService;
+        this.delivranceService = delivranceService;
     }
 
     @PostMapping
@@ -127,6 +131,21 @@ public class MedicamentController {
     public ResponseEntity<MedicamentResponse> obtenirMedicament(
             @PathVariable @Positive(message = "L'identifiant du médicament doit être positif.") Long id) {
         return ResponseEntity.ok(medicamentService.obtenirMedicament(id));
+    }
+
+    @GetMapping("/{id}/stock-disponible")
+    @Operation(summary = "Consulter le stock disponible et délivrable d'un médicament")
+    public ResponseEntity<StockDisponibleResponse> obtenirStockDisponible(
+            @PathVariable @Positive(message = "L'identifiant du médicament doit être positif.") Long id) {
+        MedicamentResponse med = medicamentService.obtenirMedicament(id);
+        long stockDelivrable = delivranceService.calculerStockDisponible(id);
+        return ResponseEntity.ok(new StockDisponibleResponse(
+            med.id(),
+            med.stockTotal(),
+            stockDelivrable,
+            med.seuilAlerte(),
+            java.time.LocalDate.now()
+        ));
     }
 
     @GetMapping("/code/{code}")
