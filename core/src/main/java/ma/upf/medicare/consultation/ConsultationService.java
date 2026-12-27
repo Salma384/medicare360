@@ -9,6 +9,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.Validator;
 import ma.upf.medicare.audit.Audite;
+import ma.upf.medicare.dossier.DossierService;
 import ma.upf.medicare.patient.Patient;
 import ma.upf.medicare.security.ControleAcces;
 
@@ -23,6 +24,10 @@ public class ConsultationService {
     Validator validator;
     @EJB
     ControleAcces acces;
+    @EJB
+    ReferentielCache referentiel;
+    @EJB
+    DossierService dossiers;
 
     @Audite(action = "CREATION", entite = "Consultation")
     public Long creer(ConsultationDTO dto) {
@@ -31,7 +36,7 @@ public class ConsultationService {
             throw new ConsultationException("Compte rendu incomplet");
         }
         acces.verifier(dto.patientId());
-        if (!Referentiels.codeConnu(dto.codeCim10())) {
+        if (!referentiel.codeConnu(dto.codeCim10())) {
             throw new ConsultationException("Code CIM-10 inconnu : " + dto.codeCim10());
         }
         Patient patient = em.find(Patient.class, dto.patientId());
@@ -51,6 +56,7 @@ public class ConsultationService {
         c.constantes.pouls = dto.pouls();
         c.constantes.poids = dto.poids();
         em.persist(c);
+        dossiers.ajouterPathologie(dto.patientId(), c.codeCim10);
         return c.id;
     }
 }

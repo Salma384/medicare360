@@ -57,6 +57,12 @@ public class DossierService {
         trouver(patientId).traitements.add(t);
     }
 
+    @Audite(action = "MODIFICATION", entite = "DossierMedical")
+    @RolesAllowed("MEDECIN")
+    public void ajouterPathologie(Long patientId, String code) {
+        trouver(patientId).pathologies.add(em.find(Pathologie.class, code));
+    }
+
     private DossierMedical trouver(Long patientId) {
         acces.verifier(patientId);
         var resultats = em.createQuery(
@@ -80,6 +86,7 @@ public class DossierService {
         return new DossierDTO(patientId, d.groupeSanguin,
                 d.antecedents.stream().map(a -> a.libelle).toList(),
                 d.allergies.stream().map(a -> a.libelle).toList(),
-                d.traitements.stream().map(t -> t.libelle).toList());
+                d.traitements.stream().map(t -> t.libelle).toList(),
+                d.pathologies.stream().map(Pathologie::getLibelle).sorted().toList());
     }
 }

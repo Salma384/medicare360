@@ -104,7 +104,13 @@ public class PatientService {
             sous.select(d.get("patient").get("id"))
                 .where(cb.like(cb.lower(a.get("libelle")),
                         "%" + r.pathologie().toLowerCase() + "%"));
-            filtres.add(p.get("id").in(sous));
+            var codee = requete.subquery(Long.class);
+            var d2 = codee.from(DossierMedical.class);
+            var diagnostic = d2.join("pathologies");
+            codee.select(d2.get("patient").get("id"))
+                .where(cb.like(cb.lower(diagnostic.get("libelle")),
+                        "%" + r.pathologie().toLowerCase() + "%"));
+            filtres.add(cb.or(p.get("id").in(sous), p.get("id").in(codee)));
         }
         requete.where(filtres.toArray(new Predicate[0]))
                .orderBy(cb.asc(p.get("nom")), cb.asc(p.get("id")));
