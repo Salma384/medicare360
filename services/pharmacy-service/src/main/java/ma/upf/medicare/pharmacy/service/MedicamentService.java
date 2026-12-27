@@ -9,6 +9,10 @@ import ma.upf.medicare.pharmacy.exception.ResourceNotFoundException;
 import ma.upf.medicare.pharmacy.mapper.MedicamentMapper;
 import ma.upf.medicare.pharmacy.repository.LotRepository;
 import ma.upf.medicare.pharmacy.repository.MedicamentRepository;
+import ma.upf.medicare.pharmacy.repository.MouvementStockRepository;
+import ma.upf.medicare.pharmacy.repository.AlerteStockRepository;
+import ma.upf.medicare.pharmacy.repository.PropositionCommandeRepository;
+import ma.upf.medicare.pharmacy.repository.DelivranceRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,14 +28,22 @@ public class MedicamentService {
     private final MedicamentRepository medicamentRepository;
     private final LotRepository lotRepository;
     private final MedicamentMapper medicamentMapper;
+    private final MouvementStockRepository mouvements;
+    private final AlerteStockRepository alertes;
+    private final PropositionCommandeRepository propositions;
+    private final DelivranceRepository delivrances;
+    private final AlerteService alerteService;
 
     public MedicamentService(
             MedicamentRepository medicamentRepository,
             LotRepository lotRepository,
-            MedicamentMapper medicamentMapper) {
+            MedicamentMapper medicamentMapper, MouvementStockRepository mouvements,
+            AlerteStockRepository alertes, PropositionCommandeRepository propositions,
+            DelivranceRepository delivrances, AlerteService alerteService) {
         this.medicamentRepository = medicamentRepository;
         this.lotRepository = lotRepository;
         this.medicamentMapper = medicamentMapper;
+        this.mouvements=mouvements; this.alertes=alertes; this.propositions=propositions; this.delivrances=delivrances; this.alerteService=alerteService;
     }
 
     @Transactional
@@ -93,7 +105,9 @@ public class MedicamentService {
             throw new DuplicateResourceException("Un autre médicament utilise déjà ce code.");
         }
 
+        Integer ancienSeuil=medicament.getSeuilAlerte();
         medicamentMapper.updateEntity(medicament, request);
+        if(!ancienSeuil.equals(medicament.getSeuilAlerte())) alerteService.reevaluerStock(id);
         Medicament saved = medicamentRepository.save(medicament);
         Long stockTotal = lotRepository.calculerStockTotal(id);
         return medicamentMapper.toResponse(saved, stockTotal);
@@ -104,13 +118,18 @@ public class MedicamentService {
      */
     @Transactional
     public void supprimerMedicament(Long id) {
-        Medicament medicament = medicamentRepository.findById(id)
+        Medicament medicament = medicamentRepository.findByIdForUpdate(id)
             .orElseThrow(() -> new ResourceNotFoundException("Médicament introuvable avec l'id : " + id));
 
         if (lotRepository.existsByMedicamentId(id)) {
             throw new BusinessException("Impossible de supprimer un médicament possédant des lots.");
         }
 
+        if (mouvements.existsByMedicamentId(id) || alertes.existsByMedicamentId(id)
+                || propositions.existsByMedicamentId(id) || delivrances.existsLigneForMedicament(id)) {
+            throw new BusinessException("Impossible de supprimer un médicament avec un historique protégé.");
+        }
         medicamentRepository.delete(medicament);
     }
 }
+
