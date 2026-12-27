@@ -35,6 +35,8 @@ RUN printf '%s\n' 'embed-server' \
   '/subsystem=messaging-activemq/remote-connector=artemis:add(socket-binding=artemis)' \
   '/subsystem=messaging-activemq/pooled-connection-factory=medicare:add(entries=["java:/jms/MedicareCF"],connectors=[artemis],user="${env.ARTEMIS_USER:medicare}",password="${env.ARTEMIS_PASSWORD:change_me}",transaction=xa,enable-amq1-prefix=false)' \
   '/subsystem=messaging-activemq/external-jms-queue=lab.demandes:add(entries=["java:/jms/queue/lab.demandes"],enable-amq1-prefix=false)' \
+  '/subsystem=messaging-activemq/external-jms-queue=lab.resultats:add(entries=["java:/jms/queue/lab.resultats"],enable-amq1-prefix=false)' \
+  '/subsystem=ejb3:write-attribute(name=default-resource-adapter-name,value=medicare)' \
   '/subsystem=messaging-activemq/external-jms-topic=evenements:add(entries=["java:/jms/topic/evenements"],enable-amq1-prefix=false)' \
   'stop-embedded-server' > /tmp/setup.cli \
   && /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/setup.cli \
