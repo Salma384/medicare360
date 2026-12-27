@@ -33,4 +33,8 @@ public class Patient {
     void avantInsertion() {
         creeLe = LocalDateTime.now();
     }
+
+    public Long getId() {
+        return id;
+    }
 }

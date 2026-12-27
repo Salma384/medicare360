@@ -11,10 +11,12 @@ public class RendezVous {
     long version;
     @ManyToOne(optional = false)
     Patient patient;
-    @OneToOne(optional = false)
-    @JoinColumn(name = "creneau_id", unique = true)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "creneau_id")
     Creneau creneau;
 
     @Enumerated(EnumType.STRING)
     StatutRendezVous statut = StatutRendezVous.PREVU;
+    boolean confirme;
+    boolean rappelEnvoye;
 }
