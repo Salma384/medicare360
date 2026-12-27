@@ -12,6 +12,10 @@ public abstract class Personnel {
     String prenom;
     @Column(unique = true)
     String login;
+    public String getNomComplet() {
+        return prenom == null ? nom : prenom + " " + nom;
+    }
+
     public Long getId() {
         return id;
     }}

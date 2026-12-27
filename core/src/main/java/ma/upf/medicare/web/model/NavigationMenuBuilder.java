@@ -31,7 +31,7 @@ public final class NavigationMenuBuilder {
             ),
             "MEDECIN", List.of(
                     new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
-                    new MenuItem("med-patients", "nav.medecin.patients", "nav.medecin.patients.desc", null, "folder", false),
+                    new MenuItem("med-patients", "nav.medecin.patients", "nav.medecin.patients.desc", "/patients", "folder", true),
                     new MenuItem("med-consultations", "nav.medecin.consultations", "nav.medecin.consultations.desc", null, "stethoscope", false),
                     new MenuItem("med-planning", "nav.medecin.planning", "nav.medecin.planning.desc", "/rendezvous", "calendar", true)
             ),
