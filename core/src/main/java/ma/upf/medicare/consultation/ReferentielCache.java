@@ -10,6 +10,7 @@ import jakarta.ejb.Startup;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.Map;
+import java.util.TreeMap;
 import ma.upf.medicare.dossier.Pathologie;
 
 /** Charge la liste CIM-10 en base au démarrage et la garde en mémoire. */
@@ -33,6 +34,11 @@ public class ReferentielCache {
     }
 
     /** Lectures simultanées autorisées : le cache n'est plus modifié après le démarrage. */
+    @Lock(LockType.READ)
+    public Map<String, String> codes() {
+        return new TreeMap<>(cim10);
+    }
+
     @Lock(LockType.READ)
     public boolean codeConnu(String code) {
         return code != null && cim10.containsKey(code);
