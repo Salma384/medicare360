@@ -7,7 +7,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+	"pharmacy.outbox.enabled=false",
+	"pharmacy.alertes.scheduler.enabled=false"
+})
 @Testcontainers(disabledWithoutDocker = true)
 class PharmacyServiceApplicationTests {
 

@@ -7,7 +7,7 @@ import ma.upf.medicare.pharmacy.exception.BusinessException;
 import ma.upf.medicare.pharmacy.exception.DuplicateResourceException;
 import ma.upf.medicare.pharmacy.exception.ResourceNotFoundException;
 import ma.upf.medicare.pharmacy.mapper.MedicamentMapper;
-import ma.upf.medicare.pharmacy.repository.LotRepository;
+import ma.upf.medicare.pharmacy.repository.*;
 import ma.upf.medicare.pharmacy.repository.MedicamentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,9 +44,16 @@ class MedicamentServiceTest {
 
     private MedicamentService medicamentService;
 
+
+    @Mock private MouvementStockRepository mouvements;
+    @Mock private AlerteStockRepository alertes;
+    @Mock private PropositionCommandeRepository propositions;
+    @Mock private DelivranceRepository delivrances;
+    @Mock private AlerteService alerteService;
+
     @BeforeEach
     void setUp() {
-        medicamentService = new MedicamentService(medicamentRepository, lotRepository, medicamentMapper);
+        medicamentService = new MedicamentService(medicamentRepository, lotRepository, medicamentMapper, mouvements, alertes, propositions, delivrances, alerteService);
     }
 
     @Test
@@ -198,7 +205,7 @@ class MedicamentServiceTest {
     @Test
     void supprimerMedicament_sansLots_succes() throws Exception {
         Medicament existing = createEntity(1L, "MED-001", "Paracétamol");
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(existing));
         when(lotRepository.existsByMedicamentId(1L)).thenReturn(false);
 
         medicamentService.supprimerMedicament(1L);
@@ -209,7 +216,7 @@ class MedicamentServiceTest {
     @Test
     void supprimerMedicament_avecLots_doitLeverBusinessException() throws Exception {
         Medicament existing = createEntity(1L, "MED-001", "Paracétamol");
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(existing));
         when(lotRepository.existsByMedicamentId(1L)).thenReturn(true);
 
         assertThrows(BusinessException.class, () -> medicamentService.supprimerMedicament(1L));
@@ -218,7 +225,7 @@ class MedicamentServiceTest {
 
     @Test
     void supprimerMedicament_inexistant_doitLeverResourceNotFoundException() {
-        when(medicamentRepository.findById(99L)).thenReturn(Optional.empty());
+        when(medicamentRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> medicamentService.supprimerMedicament(99L));
         verify(medicamentRepository, never()).delete(any());

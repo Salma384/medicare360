@@ -8,7 +8,7 @@ import ma.upf.medicare.pharmacy.exception.BusinessException;
 import ma.upf.medicare.pharmacy.exception.DuplicateResourceException;
 import ma.upf.medicare.pharmacy.exception.ResourceNotFoundException;
 import ma.upf.medicare.pharmacy.mapper.LotMapper;
-import ma.upf.medicare.pharmacy.repository.LotRepository;
+import ma.upf.medicare.pharmacy.repository.*;
 import ma.upf.medicare.pharmacy.repository.MedicamentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,20 +42,31 @@ class LotServiceTest {
 
     private LotService lotService;
 
+
+    @Mock private StockMovementService stockMovementService;
+    @Mock private MouvementStockRepository mouvements;
+    @Mock private AlerteStockRepository alertes;
+    @Mock private DelivranceRepository delivrances;
+    @Mock private AlerteService alerteService;
+
     @BeforeEach
     void setUp() {
-        lotService = new LotService(lotRepository, medicamentRepository, lotMapper);
+        lotService = new LotService(lotRepository, medicamentRepository, lotMapper, stockMovementService, mouvements, alertes, delivrances, alerteService);
     }
 
     @Test
     void ajouterLot_succes() throws Exception {
         Medicament med = createMedicament(1L);
         LotRequest request = new LotRequest("LOT-001", LocalDate.of(2027, 6, 30), 100);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
         when(lotRepository.existsByMedicamentIdAndNumeroLot(1L, "LOT-001")).thenReturn(false);
         when(lotRepository.save(any(Lot.class))).thenAnswer(inv -> {
             Lot l = inv.getArgument(0);
             setId(l, 10L);
+            when(stockMovementService.enregistrerStockInitial(1L, 10L, 100, "LOT-INITIAL-10")).thenAnswer(mInv -> {
+                l.setQuantite(100);
+                return null;
+            });
             return l;
         });
 
@@ -65,13 +76,14 @@ class LotServiceTest {
         assertEquals("LOT-001", response.numeroLot());
         assertEquals(100, response.quantite());
         assertEquals(1L, response.medicamentId());
+        verify(stockMovementService).enregistrerStockInitial(1L, 10L, 100, "LOT-INITIAL-10");
     }
 
     @Test
     void ajouterLot_expire_doitEtreAccepteDansCatalogue() throws Exception {
         Medicament med = createMedicament(1L);
         LotRequest request = new LotRequest("LOT-EXP", LocalDate.of(2020, 1, 1), 10);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
         when(lotRepository.existsByMedicamentIdAndNumeroLot(1L, "LOT-EXP")).thenReturn(false);
         when(lotRepository.save(any(Lot.class))).thenAnswer(inv -> {
             Lot l = inv.getArgument(0);
@@ -88,7 +100,7 @@ class LotServiceTest {
     @Test
     void ajouterLot_medicamentInexistant_doitLeverResourceNotFoundException() {
         LotRequest request = new LotRequest("LOT-001", LocalDate.of(2027, 6, 30), 100);
-        when(medicamentRepository.findById(99L)).thenReturn(Optional.empty());
+        when(medicamentRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> lotService.ajouterLot(99L, request));
         verify(lotRepository, never()).save(any());
@@ -98,7 +110,7 @@ class LotServiceTest {
     void ajouterLot_numeroDejaUtilisePourCeMedicament_doitLeverDuplicateResourceException() throws Exception {
         Medicament med = createMedicament(1L);
         LotRequest request = new LotRequest("LOT-001", LocalDate.of(2027, 6, 30), 100);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
         when(lotRepository.existsByMedicamentIdAndNumeroLot(1L, "LOT-001")).thenReturn(true);
 
         assertThrows(DuplicateResourceException.class, () -> lotService.ajouterLot(1L, request));
@@ -109,7 +121,7 @@ class LotServiceTest {
     void ajouterLot_memeNumeroPourDeuxMedicamentsDifferents_succes() throws Exception {
         Medicament med2 = createMedicament(2L);
         LotRequest request = new LotRequest("LOT-001", LocalDate.of(2027, 6, 30), 50);
-        when(medicamentRepository.findById(2L)).thenReturn(Optional.of(med2));
+        when(medicamentRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(med2));
         when(lotRepository.existsByMedicamentIdAndNumeroLot(2L, "LOT-001")).thenReturn(false);
         when(lotRepository.save(any(Lot.class))).thenAnswer(inv -> {
             Lot l = inv.getArgument(0);
@@ -128,7 +140,7 @@ class LotServiceTest {
         Medicament med = createMedicament(1L);
         Lot lot = createLot(10L, "LOT-001", 100, med);
         when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lot));
+        when(lotRepository.findByIdAndMedicamentId(10L, 1L)).thenReturn(Optional.of(lot));
 
         LotResponse response = lotService.obtenirLot(1L, 10L);
 
@@ -140,7 +152,7 @@ class LotServiceTest {
     void obtenirLot_inexistant_doitLeverResourceNotFoundException() throws Exception {
         Medicament med = createMedicament(1L);
         when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(99L)).thenReturn(Optional.empty());
+        when(lotRepository.findByIdAndMedicamentId(99L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> lotService.obtenirLot(1L, 99L));
     }
@@ -151,7 +163,7 @@ class LotServiceTest {
         Medicament med2 = createMedicament(2L);
         Lot lotMed2 = createLot(10L, "LOT-001", 100, med2);
         when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med1));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lotMed2));
+        when(lotRepository.findByIdAndMedicamentId(10L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> lotService.obtenirLot(1L, 10L));
     }
@@ -192,10 +204,17 @@ class LotServiceTest {
         Medicament med = createMedicament(1L);
         Lot lot = createLot(10L, "LOT-001", 100, med);
         LotRequest update = new LotRequest("LOT-001-MOD", LocalDate.of(2028, 1, 1), 80);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lot));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.of(lot));
         when(lotRepository.existsByMedicamentIdAndNumeroLotAndIdNot(1L, "LOT-001-MOD", 10L)).thenReturn(false);
         when(lotRepository.save(lot)).thenReturn(lot);
+
+        when(stockMovementService.enregistrerAjustement(
+            org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(10L),
+            org.mockito.ArgumentMatchers.eq(80), any(), any())).thenAnswer(inv -> {
+                lot.setQuantite(inv.getArgument(2));
+                return null;
+            });
 
         LotResponse response = lotService.modifierLot(1L, 10L, update);
 
@@ -210,8 +229,8 @@ class LotServiceTest {
         Medicament med = createMedicament(1L);
         Lot lot = createLot(10L, "LOT-001", 100, med);
         LotRequest update = new LotRequest("LOT-002", LocalDate.of(2028, 1, 1), 80);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lot));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.of(lot));
         when(lotRepository.existsByMedicamentIdAndNumeroLotAndIdNot(1L, "LOT-002", 10L)).thenReturn(true);
 
         assertThrows(DuplicateResourceException.class, () -> lotService.modifierLot(1L, 10L, update));
@@ -224,8 +243,8 @@ class LotServiceTest {
         Medicament med2 = createMedicament(2L);
         Lot lotMed2 = createLot(10L, "LOT-001", 100, med2);
         LotRequest update = new LotRequest("LOT-001", LocalDate.of(2028, 1, 1), 80);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med1));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lotMed2));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med1));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> lotService.modifierLot(1L, 10L, update));
         verify(lotRepository, never()).save(any());
@@ -235,8 +254,8 @@ class LotServiceTest {
     void supprimerLot_epuise_succes() throws Exception {
         Medicament med = createMedicament(1L);
         Lot lot = createLot(10L, "LOT-001", 0, med);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lot));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.of(lot));
 
         lotService.supprimerLot(1L, 10L);
 
@@ -247,8 +266,8 @@ class LotServiceTest {
     void supprimerLot_avecStock_doitLeverBusinessException() throws Exception {
         Medicament med = createMedicament(1L);
         Lot lot = createLot(10L, "LOT-001", 50, med);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lot));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.of(lot));
 
         assertThrows(BusinessException.class, () -> lotService.supprimerLot(1L, 10L));
         verify(lotRepository, never()).delete(any());
@@ -259,8 +278,8 @@ class LotServiceTest {
         Medicament med1 = createMedicament(1L);
         Medicament med2 = createMedicament(2L);
         Lot lotMed2 = createLot(10L, "LOT-001", 0, med2);
-        when(medicamentRepository.findById(1L)).thenReturn(Optional.of(med1));
-        when(lotRepository.findById(10L)).thenReturn(Optional.of(lotMed2));
+        when(medicamentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(med1));
+        when(lotRepository.findByIdAndMedicamentIdForUpdate(10L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> lotService.supprimerLot(1L, 10L));
         verify(lotRepository, never()).delete(any());

@@ -23,7 +23,13 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+        "pharmacy.outbox.enabled=false",
+        "pharmacy.alertes.scheduler.enabled=false"
+    }
+)
 @Testcontainers(disabledWithoutDocker = true)
 class PharmacyRestIntegrationIT {
 
@@ -78,13 +84,23 @@ class PharmacyRestIntegrationIT {
 
         http.put(lotsUrl + "/" + first.id(), new LotRequest(first.numeroLot(), first.dateExpiration(), 0));
         http.put(lotsUrl + "/" + second.id(), new LotRequest(second.numeroLot(), second.dateExpiration(), 0));
+        // Un lot ayant un historique de mouvements de stock ne peut pas être supprimé (F-18) -> 409 CONFLICT
         assertThat(http.exchange(lotsUrl + "/" + first.id(), HttpMethod.DELETE, null, String.class).getStatusCode())
-            .isEqualTo(HttpStatus.NO_CONTENT);
+            .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(http.getForEntity(lotsUrl + "/" + first.id(), LotResponse.class).getStatusCode())
+            .isEqualTo(HttpStatus.OK);
         assertThat(http.exchange(lotsUrl + "/" + second.id(), HttpMethod.DELETE, null, String.class).getStatusCode())
-            .isEqualTo(HttpStatus.NO_CONTENT);
+            .isEqualTo(HttpStatus.CONFLICT);
         assertThat(http.exchange(base + "/" + medicamentId, HttpMethod.DELETE, null, String.class).getStatusCode())
+            .isEqualTo(HttpStatus.CONFLICT);
+
+        // Un lot créé vide (quantité 0, sans historique ni alerte) peut être supprimé -> 204 NO_CONTENT puis 404
+        LotRequest emptyLotRequest = new LotRequest("IT-BATCH-EMPTY-" + System.nanoTime(), LocalDate.now().plusDays(60), 0);
+        LotResponse emptyLot = http.postForEntity(lotsUrl, emptyLotRequest, LotResponse.class).getBody();
+        assertThat(emptyLot).isNotNull();
+        assertThat(http.exchange(lotsUrl + "/" + emptyLot.id(), HttpMethod.DELETE, null, String.class).getStatusCode())
             .isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(http.getForEntity(base + "/" + medicamentId, String.class).getStatusCode())
+        assertThat(http.getForEntity(lotsUrl + "/" + emptyLot.id(), String.class).getStatusCode())
             .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }
