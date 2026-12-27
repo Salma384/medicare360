@@ -39,9 +39,16 @@
         </div>
 
         <c:if test="${not empty errorKey}">
-            <div class="chat-alert chat-alert-error" role="alert">
-                <fmt:message key="${errorKey}" />
-            </div>
+            <section class="panel no-session">
+                <div id="session-icon"></div>
+                <h2 role="status"><fmt:message key="${errorKey}" /></h2>
+                <c:if test="${userRole eq 'PATIENT'}">
+                    <a class="btn primary" href="<c:url value='/teleconsultation/attente'/>">${currentLocale eq 'en' ? 'Go to waiting room' : 'Accéder à la salle d’attente'}</a>
+                </c:if>
+                <c:if test="${userRole eq 'MEDECIN'}">
+                    <a class="btn primary" href="<c:url value='/home'/>#doctor-queue">${currentLocale eq 'en' ? 'Manage queue' : 'Gérer la file'}</a>
+                </c:if>
+            </section>
         </c:if>
 
         <c:if test="${not empty chatSession}">
@@ -57,7 +64,7 @@
                             <c:out value="${chatSession.consultationId()}" />
                         </div>
                     </div>
-                    <span id="chatConnectionBadge" class="chat-conn chat-conn-connecting">
+                    <span role="status" id="chatConnectionBadge" class="chat-conn chat-conn-connecting">
                         <fmt:message key="chat.status.connecting" />
                     </span>
                 </div>
@@ -100,7 +107,7 @@
 
                 <form id="chatForm" class="chat-form">
                     <input type="text"
-                           id="chatInput"
+                           id="chatInput" aria-label="Message"
                            class="chat-input"
                            maxlength="1000"
                            placeholder="<fmt:message key='chat.input.placeholder' />"
@@ -114,5 +121,14 @@
                 </form>
             </section>
         </c:if>
+        <aside class="chat-details panel">
+            <h2>${currentLocale eq 'en' ? 'Consultation details' : 'Détails de la consultation'}</h2>
+            <c:if test="${not empty chatSession}">
+                <p><fmt:message key="chat.consultation"/> <c:out value="${chatSession.consultationId()}"/></p>
+                <p><fmt:message key="chat.interlocutor"/> <c:out value="${interlocutorName}"/></p>
+            </c:if>
+            <p>${currentLocale eq 'en' ? 'Only authorized participants can access this conversation.' : 'Seuls les participants autorisés ont accès à cette conversation.'}</p>
+            <a class="btn" href="<c:url value='/home'/>">${currentLocale eq 'en' ? 'Back to workspace' : 'Retour à mon espace'}</a>
+        </aside>
     </div>
 </ui:layout>

@@ -28,6 +28,8 @@
     <script type="module" src="<c:url value='/assets/ui/dist/workspace.js'/>"></script>
 </head>
 <body class="app-shell">
+    <div id="premium" data-context="${pageContext.request.contextPath}" data-page="<c:out value='${activePage}'/>"
+         data-role="<c:out value='${primaryRole}'/>" data-user="<c:out value='${principalName}'/>"></div>
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <aside id="appSidebar" class="app-sidebar" aria-label="<fmt:message key='sidebar.title' />">

@@ -156,7 +156,7 @@
         </article>
 
         <%-- 5. Ruptures de stock pharmacie --%>
-        <article class="dash-card dash-card-wide">
+        <article id="stock-details" class="dash-card dash-card-wide">
             <h2 class="dash-card-title"><fmt:message key="dashboard.kpi.stockouts.title" /></h2>
             <c:choose>
                 <c:when test="${snapshot.stockOuts().status() eq 'AVAILABLE'}">
