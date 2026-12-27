@@ -1,9 +1,13 @@
 package ma.upf.medicare.patient;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 import jakarta.ejb.SessionContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
 import org.junit.jupiter.api.Test;
 
 class RechercheTest {
@@ -14,5 +18,18 @@ class RechercheTest {
         RechercheDTO r = new RechercheDTO(null, null, null, null, "diabète");
 
         assertThrows(PatientException.class, () -> service.rechercher(r, 0, 20));
+    }
+
+    @Test
+    void chercheDansLesAntecedentsEtLesDiagnostics() {
+        PatientService service = new PatientService();
+        service.ctx = mock(SessionContext.class);
+        when(service.ctx.isCallerInRole("MEDECIN")).thenReturn(true);
+        service.em = mock(EntityManager.class, RETURNS_DEEP_STUBS);
+        CriteriaBuilder cb = service.em.getCriteriaBuilder();
+
+        service.rechercher(new RechercheDTO(null, null, null, null, "Rhume"), 0, 20);
+
+        verify(cb).or(any(Predicate.class), any(Predicate.class));
     }
 }
