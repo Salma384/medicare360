@@ -16,7 +16,8 @@
     <link rel="stylesheet" href="<c:url value='/assets/ui/dist/workspace.css'/>">
     <script type="module" src="<c:url value='/assets/ui/dist/workspace.js'/>"></script>
 </head>
-<body>
+<body class="waiting">
+    <div id="premium" data-context="${pageContext.request.contextPath}" data-page="waiting" data-role="PATIENT" data-user="<c:out value='${patientId}'/>"></div>
     <header class="wr-header">
         <div class="wr-header-inner">
             <div class="wr-brand">
@@ -51,6 +52,8 @@
           data-label-annulee="<fmt:message key='waiting.status.ANNULEE' />"
           data-error-network="<fmt:message key='waiting.error.network' />">
 
+        <h1><fmt:message key="waiting.title"/></h1>
+        <p><fmt:message key="waiting.subtitle"/></p>
         <c:if test="${not empty flashKey}">
             <div class="wr-alert wr-alert-success" role="status">
                 <fmt:message key="${flashKey}" />
@@ -73,7 +76,7 @@
                     <fmt:message key="waiting.doctor_ready.banner" />
                 </div>
 
-                <section class="wr-card">
+                <section class="wr-card queue">
                     <div class="wr-card-header">
                         <div>
                             <h2 class="wr-card-title"><fmt:message key="waiting.appointment.title" /></h2>
@@ -112,6 +115,11 @@
                         </div>
                     </div>
 
+                    <ol class="progress-steps">
+                        <li><fmt:message key="waiting.status.EN_ATTENTE"/></li>
+                        <li><fmt:message key="waiting.status.MEDECIN_PRET"/></li>
+                        <li><fmt:message key="waiting.status.EN_COURS"/></li>
+                    </ol>
                     <div class="wr-footer-row">
                         <div class="wr-sync-info">
                             <span id="wrLoading" class="wr-loading is-hidden"><fmt:message key="waiting.loading" /></span>
@@ -176,6 +184,7 @@
             </c:when>
 
             <c:otherwise>
+                <div class="split">
                 <section class="wr-card">
                     <h2 class="wr-card-title"><fmt:message key="waiting.select.title" /></h2>
                     <c:choose>
@@ -197,10 +206,21 @@
                             </ul>
                         </c:when>
                         <c:otherwise>
-                            <p class="wr-muted"><fmt:message key="waiting.select.empty" /></p>
+                            <div class="no-session">
+                                <div id="session-icon"></div>
+                                <h2><fmt:message key="waiting.select.empty" /></h2>
+                                <a class="btn" href="<c:url value='/teleconsultation/attente'/>"><fmt:message key="waiting.action.refresh"/></a>
+                            </div>
                         </c:otherwise>
                     </c:choose>
                 </section>
+                <aside class="panel guide">
+                    <h2>${currentLocale eq 'en' ? 'Your appointment' : 'Votre rendez-vous'}</h2>
+                    <p>${currentLocale eq 'en' ? 'Choose an authorized appointment to see your place in line and your estimated wait.' : 'Sélectionnez un rendez-vous autorisé pour connaître votre position et votre temps d’attente estimé.'}</p>
+                    <p>${currentLocale eq 'en' ? 'When the consultation starts, open the chat from this page.' : 'Dès le début de la consultation, ouvrez le chat depuis cette page.'}</p>
+                    <a class="btn" href="<c:url value='/home'/>">${currentLocale eq 'en' ? 'Back to workspace' : 'Retour à mon espace'}</a>
+                </aside>
+                </div>
             </c:otherwise>
         </c:choose>
     </main>
