@@ -179,4 +179,20 @@ class PatientServletTest {
         verify(req).setAttribute("saisieInvalide", true);
         verify(req).setAttribute("erreur", "refusée");
     }
+
+    @Test
+    void enregistreUneHospitalisation() {
+        servlet.historique = mock(ma.upf.medicare.consultation.HistoriqueService.class);
+        parametre("action", "hospitaliser");
+        parametre("id", "1");
+        parametre("entree", "2030-01-02");
+        parametre("motif", "Observation");
+        servlet.doPost(req, resp);
+        parametre("sortie", "2030-01-05");
+        servlet.doPost(req, resp);
+
+        verify(servlet.historique).hospitaliser(1L, LocalDate.of(2030, 1, 2), null, "Observation");
+        verify(servlet.historique).hospitaliser(1L, LocalDate.of(2030, 1, 2),
+                LocalDate.of(2030, 1, 5), "Observation");
+    }
 }

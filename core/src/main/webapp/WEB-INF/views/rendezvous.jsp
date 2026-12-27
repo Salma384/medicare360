@@ -95,7 +95,40 @@
             </c:forEach>
         </ul>
 
+        <c:if test="${personnel and not empty aCloturer}">
+            <h2><fmt:message key="rdv.cloture"/></h2>
+            <ul>
+                <c:forEach var="r" items="${aCloturer}">
+                    <li><c:out value="${r.libelle}"/>
+                        <form method="post">${csrf}
+                            <input type="hidden" name="id" value="${r.id}">
+                            <input type="hidden" name="patient" value="<c:out value='${param.patient}'/>">
+                            <button type="submit" name="action" value="honore"><fmt:message key="rdv.honore"/></button>
+                            <button type="submit" name="action" value="absent"><fmt:message key="rdv.absent"/></button>
+                        </form>
+                    </li>
+                </c:forEach>
+            </ul>
+        </c:if>
+
+        <c:if test="${pageContext.request.isUserInRole('ADMIN')}">
+            <h2><fmt:message key="rdv.ferie"/></h2>
+            <form method="post">${csrf}
+                <input type="hidden" name="action" value="ferie">
+                <label><fmt:message key="rdv.jour"/> <input type="date" name="jour" required></label>
+                <label><fmt:message key="rdv.libelle"/> <input name="libelle" required></label>
+                <button type="submit"><fmt:message key="rdv.enregistrer"/></button>
+            </form>
+        </c:if>
+
         <c:if test="${pageContext.request.isUserInRole('MEDECIN')}">
+            <h2><fmt:message key="rdv.conge"/></h2>
+            <form method="post">${csrf}
+                <input type="hidden" name="action" value="conge">
+                <label><fmt:message key="rdv.debut"/> <input type="date" name="debut" required></label>
+                <label><fmt:message key="rdv.fin"/> <input type="date" name="fin" required></label>
+                <button type="submit"><fmt:message key="rdv.enregistrer"/></button>
+            </form>
             <h2><fmt:message key="rdv.ouvrir"/></h2>
             <form method="post">${csrf}
                 <input type="hidden" name="action" value="generer">

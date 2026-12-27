@@ -134,4 +134,24 @@ class RendezVousServletTest {
         verify(servlet.portail).propositions(any());
         verify(req).setAttribute("saisieInvalide", true);
     }
+
+    @Test
+    void clotureEtGereLesAbsencesDuMedecin() {
+        parametre("id", "8");
+        parametre("patient", "1");
+        parametre("debut", "2030-02-01");
+        parametre("fin", "2030-02-03");
+        parametre("jour", "2030-05-01");
+        parametre("libelle", "Fête");
+        when(servlet.portail.medecinConnecte()).thenReturn(2L);
+        for (String action : List.of("honore", "absent", "conge", "ferie")) {
+            parametre("action", action);
+            servlet.doPost(req, resp);
+        }
+
+        verify(servlet.attente).cloturer(8L, true);
+        verify(servlet.attente).cloturer(8L, false);
+        verify(servlet.agenda).ajouterConge(2L, LocalDate.of(2030, 2, 1), LocalDate.of(2030, 2, 3));
+        verify(servlet.agenda).ajouterJourFerie(LocalDate.of(2030, 5, 1), "Fête");
+    }
 }
