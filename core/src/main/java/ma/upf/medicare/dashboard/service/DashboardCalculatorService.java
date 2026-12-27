@@ -79,6 +79,8 @@ public class DashboardCalculatorService {
     }
 
     public OccupancyIndicatorDto calculateOccupancy(DashboardPeriod period) {
+        if (period != null && (period.clinic()!=null || period.service()!=null))
+            return OccupancyIndicatorDto.unavailable("dashboard.status.scope");
         if (period == null || agendaOccupancyProvider == null) {
             return OccupancyIndicatorDto.unavailable("dashboard.status.unavailable_entity");
         }
