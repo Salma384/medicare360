@@ -135,7 +135,15 @@ class ListeAttenteTest {
         when(attentes.getResultList()).thenReturn(List.of(expiree), List.of());
         when(rendezVous.getResultList()).thenReturn(List.of(nonConfirme), List.of(aRappeler));
 
+        taches.rappels = mock(RappelService.class);
+
         taches.executer();
+
+        verify(taches.rappels).envoyerRappels(any(LocalDateTime.class));
+        RappelService rappels = new RappelService();
+        rappels.em = em;
+        rappels.evenements = evenements;
+        rappels.envoyerRappels(LocalDateTime.now());
 
         verify(em).remove(expiree);
         assertFalse(expiree.creneauPropose.reserve);
