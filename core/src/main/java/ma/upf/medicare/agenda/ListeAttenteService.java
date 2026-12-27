@@ -1,6 +1,8 @@
 package ma.upf.medicare.agenda;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.annotation.Resource;
+import jakarta.ejb.SessionContext;
 import jakarta.ejb.Stateless;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
@@ -13,17 +15,21 @@ import ma.upf.medicare.patient.Patient;
 import ma.upf.medicare.personnel.Medecin;
 
 @Stateless
-@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER", "PATIENT"})
 public class ListeAttenteService {
     @PersistenceContext
     EntityManager em;
     @Inject
     Event<EvenementRdv> evenements;
+    @Resource
+    SessionContext ctx;
 
     @Audite(action = "INSCRIPTION", entite = "AttenteRendezVous")
     public Long inscrire(Long medecinId, Long patientId) {
         Medecin m = em.find(Medecin.class, medecinId);
-        Patient p = em.find(Patient.class, patientId);
+        Long cible = ctx.isCallerInRole("PATIENT")
+                ? Proprietaire.patientConnecte(em, ctx) : patientId;
+        Patient p = em.find(Patient.class, cible);
         if (m == null || p == null) {
             throw new AgendaException("Médecin ou patient introuvable");
         }
@@ -41,7 +47,9 @@ public class ListeAttenteService {
         if (a == null || a.creneauPropose == null || !a.expireLe.isAfter(LocalDateTime.now())) {
             throw new AgendaException("Aucune proposition valide");
         }
-        ReglesReservation.verifier(em, a.creneauPropose, a.patient, false);
+        Proprietaire.verifier(em, ctx, a.patient);
+        ReglesReservation.verifier(em, a.creneauPropose, a.patient,
+                ctx.isCallerInRole("PATIENT"));
         RendezVous r = new RendezVous();
         r.patient = a.patient;
         r.creneau = a.creneauPropose;
@@ -76,6 +84,7 @@ public class ListeAttenteService {
         if (r == null || r.statut != StatutRendezVous.PREVU) {
             throw new AgendaException("Rendez-vous introuvable ou déjà clos");
         }
+        Proprietaire.verifier(em, ctx, r.patient);
         return r;
     }
 }

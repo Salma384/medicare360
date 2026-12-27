@@ -14,7 +14,7 @@ import jakarta.annotation.Resource;
 import jakarta.ejb.SessionContext;
 
 @Stateful
-@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER", "PATIENT"})
 public class ReservationService {
     @PersistenceContext
     EntityManager em;
@@ -69,7 +69,9 @@ public class ReservationService {
         if (c.debut.isBefore(LocalDateTime.now())) {
             throw new AgendaException("Ce créneau est passé");
         }
-        Patient patient = em.find(Patient.class, patientId, LockModeType.PESSIMISTIC_WRITE);
+        // Un patient ne réserve que pour lui-même, quel que soit l'identifiant envoyé
+        Long cible = ctx.isCallerInRole("PATIENT") ? Proprietaire.patientConnecte(em, ctx) : patientId;
+        Patient patient = em.find(Patient.class, cible, LockModeType.PESSIMISTIC_WRITE);
         if (patient == null) {
             throw new AgendaException("Patient introuvable");
         }

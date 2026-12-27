@@ -33,7 +33,7 @@ public final class NavigationMenuBuilder {
                     new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
                     new MenuItem("med-patients", "nav.medecin.patients", "nav.medecin.patients.desc", null, "folder", false),
                     new MenuItem("med-consultations", "nav.medecin.consultations", "nav.medecin.consultations.desc", null, "stethoscope", false),
-                    new MenuItem("med-planning", "nav.medecin.planning", "nav.medecin.planning.desc", null, "calendar", false)
+                    new MenuItem("med-planning", "nav.medecin.planning", "nav.medecin.planning.desc", "/rendezvous", "calendar", true)
             ),
             "INFIRMIER", List.of(
                     new MenuItem("inf-soins", "nav.infirmier.soins", "nav.infirmier.soins.desc", null, "heart", false),
@@ -56,7 +56,7 @@ public final class NavigationMenuBuilder {
             "PATIENT", List.of(
                     new MenuItem("waiting", "nav.waiting", "nav.waiting.desc", "/teleconsultation/attente", "calendar", true),
                     new MenuItem("pat-dossier", "nav.patient.dossier", "nav.patient.dossier.desc", null, "folder", false),
-                    new MenuItem("pat-rdv", "nav.patient.rdv", "nav.patient.rdv.desc", null, "calendar", false),
+                    new MenuItem("pat-rdv", "nav.patient.rdv", "nav.patient.rdv.desc", "/rendezvous", "calendar", true),
                     new MenuItem("pat-factures", "nav.patient.factures", "nav.patient.factures.desc", null, "receipt", false)
             )
     );

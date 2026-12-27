@@ -41,6 +41,7 @@ class ListeAttenteTest {
         when(rendezVous.getResultStream()).thenAnswer(i -> Stream.empty());
         service.em = em;
         service.evenements = evenements;
+        service.ctx = mock(SessionContext.class);
     }
 
     @SuppressWarnings("unchecked")

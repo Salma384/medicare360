@@ -32,7 +32,14 @@ public class PatientDemo {
             p.medecinTraitant = em.createQuery(
                             "SELECT m FROM Medecin m WHERE m.login = :l", Medecin.class)
                     .setParameter("l", login).getSingleResult();
+            if ("DEMO-A".equals(cin)) {
+                p.login = "patient1";
+            }
             em.persist(p);
+        } else if ("DEMO-A".equals(cin)) {
+            // Base déjà remplie : relie le compte Keycloak de démonstration à sa fiche
+            em.createQuery("UPDATE Patient p SET p.login = 'patient1' "
+                    + "WHERE p.cin = 'DEMO-A' AND p.login IS NULL").executeUpdate();
         }
     }
 }

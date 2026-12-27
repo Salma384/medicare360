@@ -27,6 +27,8 @@ public class Patient {
     @ManyToOne(fetch = FetchType.LAZY)
     Medecin medecinTraitant;
     boolean archive;
+    @Column(unique = true)
+    String login;
     LocalDateTime creeLe;
 
     @PrePersist
