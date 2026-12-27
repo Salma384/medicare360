@@ -20,6 +20,6 @@ class PatientDemoTest {
         when(demo.em.createNamedQuery("Patient.compterParCin", Long.class)).thenReturn(compte);
         when(demo.em.createQuery(anyString(), eq(Medecin.class))).thenReturn(medecin);
         demo.charger();
-        verify(demo.em, times(2)).persist(any(Patient.class));
+        verify(demo.em, times(200)).persist(any(Patient.class));
     }
 }

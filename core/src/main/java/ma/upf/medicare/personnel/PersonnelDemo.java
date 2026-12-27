@@ -14,7 +14,8 @@ public class PersonnelDemo {
 
     @PostConstruct
     void charger() {
-        for (String login : new String[] {"medecin1", "medecin2"}) {
+        for (int i = 1; i <= 10; i++) {
+            String login = "medecin" + i;
             long n = em.createQuery("SELECT COUNT(m) FROM Medecin m WHERE m.login = :l", Long.class)
                     .setParameter("l", login).getSingleResult();
             if (n == 0) {
