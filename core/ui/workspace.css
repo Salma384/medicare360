@@ -1,0 +1,58 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+:root {
+  --bg-page:#f1f6fa; --bg-surface:#fff; --bg-subtle:#f3f9fc;
+  --color-primary:#007c79; --color-primary-hover:#00665e; --color-primary-soft:#e0f7f4;
+  --color-text:#102e50; --color-text-secondary:#445f76; --color-text-muted:#526a81;
+  --color-border:#d9e5ed; --header-height:72px;
+}
+:root.night {
+  color-scheme:dark; --bg-page:#081626; --bg-surface:#10263b; --bg-subtle:#142e46;
+  --color-primary:#39d8c2; --color-primary-soft:#103e47; --color-text:#f2fbff;
+  --color-text-secondary:#c3d6e8; --color-text-muted:#aec3d8; --color-border:#294358;
+}
+body {background:var(--bg-page);color:var(--color-text);font-family:Inter,"Segoe UI",sans-serif}
+body .app-sidebar {background:#092744;color:white;border:0}
+.app-sidebar :is(.brand-name,.sidebar-link,.collapse-btn,.sidebar-icon) {color:#eaf6ff}
+.app-sidebar :is(.sidebar-group-label,.brand-tagline) {color:#a3bfd5}
+.app-sidebar .sidebar-link:is(:hover,.is-active) {color:white;background:#105060;box-shadow:inset 3px 0 #4bdfcb}
+.app-sidebar .sidebar-link.is-active .sidebar-icon {color:#65f1dd}
+.sidebar-brand-row {border-color:#214364}
+.sidebar-group-label:nth-of-type(2),.sidebar-nav:has(.is-disabled){display:none}
+body .main-container{max-width:1330px;padding-block:clamp(16px,3vw,42px)}
+body .app-header,.dash-card,.module-card,.profile-panel,.analytics,.wr-card,.wr-header,.chat-top-bar,.chat-composer,.chat-bubble.is-peer{
+  background:var(--bg-surface);border-color:var(--color-border);color:var(--color-text)
+}
+.user-badge{text-decoration:none;color:inherit}
+body :focus-visible{outline:3px solid #239bde;outline-offset:4px}
+.theme-control,.analytics button,.profile-panel button,body #filters .dash-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--color-border);
+  padding:10px 14px;border-radius:12px;background:var(--bg-surface);color:var(--color-text);font-weight:600;cursor:pointer;transition:background .18s
+}
+.theme-control{padding:9px}
+.analytics button[aria-pressed=true],body #filters button[name=refresh],.profile-panel button{background:#006f70;color:white;border-color:transparent}
+.analytics,.profile-panel,body .dash-card,body .module-card{
+  border:1px solid var(--color-border);border-radius:20px;padding:clamp(16px,2vw,28px);box-shadow:0 5px 18px #0e365306
+}
+.analytics,.profile-panel,#filters{margin:20px 0}
+#filters label{font-size:13px;font-weight:600;color:var(--color-text-secondary);flex:1}
+body #filters input{margin-top:7px;width:100%;min-width:115px;box-sizing:border-box;background:var(--bg-subtle);color:var(--color-text);border-color:var(--color-border)}
+body .dash-grid,body .module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+body .page-heading,body .dash-title{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em}
+.page-intro{border-radius:22px;padding:32px;background:linear-gradient(110deg,#092848,#105568)}
+.page-intro .page-heading,.page-intro .page-subtitle{color:white}
+#charts:has(.analytics):not(:has([role=alert]))+.fallback-charts{display:none}
+.skeleton{height:170px;background:var(--bg-subtle);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.night :is(.wr-title,.wr-card-title,.wr-user,.chat-title,.chat-bubble-text,.wr-muted,.wr-subtitle,.dash-state){color:var(--color-text)}
+.night :is(.chat-main,.chat-messages,.wr-main,.dash-state){background:var(--bg-subtle)}
+@media(max-width:650px){
+  body .header-title-group,body .user-meta{display:none}
+  body .app-header{padding:0 12px}
+  body .header-right{gap:8px}
+  body .wr-header-inner,body .wr-header-actions{flex-wrap:wrap;gap:8px}
+  body #filters label{min-width:100%}
+  body .main-container{padding:14px}
+  .analytics{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
