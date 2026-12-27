@@ -59,6 +59,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- JMS / ActiveMQ Artemis -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-artemis</artifactId>
+        </dependency>
+
         <!-- Documentation OpenAPI / Swagger UI -->
         <dependency>
             <groupId>org.springdoc</groupId>

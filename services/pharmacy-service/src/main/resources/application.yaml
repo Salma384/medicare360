@@ -2,9 +2,28 @@
 server:
   port: ${SERVER_PORT:8080}
 
+pharmacy:
+  alertes:
+    scheduler:
+      enabled: ${PHARMACY_ALERT_SCHEDULER_ENABLED:true}
+      fixed-delay: ${PHARMACY_ALERT_SCHEDULER_DELAY:300000}
+      initial-delay: ${PHARMACY_ALERT_SCHEDULER_INITIAL_DELAY:30000}
+      batch-size: ${PHARMACY_ALERT_SCHEDULER_BATCH_SIZE:100}
+  outbox:
+    enabled: ${PHARMACY_OUTBOX_ENABLED:true}
+    fixed-delay: ${PHARMACY_OUTBOX_DELAY:5000}
+    batch-size: ${PHARMACY_OUTBOX_BATCH_SIZE:50}
+    max-retries: ${PHARMACY_OUTBOX_MAX_RETRIES:5}
+
 spring:
   application:
     name: pharmacy-service
+
+  artemis:
+    mode: native
+    broker-url: ${ARTEMIS_BROKER_URL:tcp://localhost:61616}
+    user: ${ARTEMIS_USER:}
+    password: ${ARTEMIS_PASSWORD:}
 
   datasource:
     url: ${PHARMACY_DB_URL:jdbc:postgresql://localhost:15432/pharmacy_db}
