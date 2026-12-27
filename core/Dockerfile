@@ -10,10 +10,12 @@ WORKDIR /app
 COPY pom.xml .
 COPY src ./src
 COPY --from=ui /ui/dist ./ui/dist
-RUN mvn -B package -DskipTests
+RUN mvn -B package -DskipTests \
+    && cp /root/.m2/repository/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar /tmp/postgresql.jar \
+    && echo '188976721ead8e8627eb6d8389d500dccc0c9bebd885268a3047180274a6031e  /tmp/postgresql.jar' | sha256sum -c -
 
 FROM quay.io/wildfly/wildfly:42.0.1.Final-jdk21
-ADD --chown=jboss https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar /tmp/postgresql.jar
+COPY --from=build --chown=jboss /tmp/postgresql.jar /tmp/postgresql.jar
 RUN printf '%s\n' 'embed-server' \
   'module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=javax.api,jakarta.transaction.api' \
   '/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql)' \

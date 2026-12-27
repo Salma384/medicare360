@@ -23,6 +23,8 @@ public class ProfilServlet extends HttpServlet {
         req.setAttribute("principalName", req.getUserPrincipal().getName());
         req.setAttribute("primaryRole", roles.getFirst());
         req.setAttribute("menuItems", NavigationMenuBuilder.buildMenu(roles));
+        if ("en".equals(req.getParameter("lang")) || "fr".equals(req.getParameter("lang")))
+            req.getSession().setAttribute("medicareLocale", java.util.Locale.forLanguageTag(req.getParameter("lang")));
         var locale = req.getSession().getAttribute("medicareLocale");
         req.setAttribute("currentLocale", locale instanceof java.util.Locale saved ? saved.getLanguage() : "fr");
         req.getRequestDispatcher("/WEB-INF/views/profil.jsp").forward(req, resp);

@@ -3,6 +3,7 @@ package ma.upf.medicare.teleconsultation.model;
 /**
  * Domain exception for virtual waiting room operations.
  */
+@jakarta.ejb.ApplicationException(rollback = true)
 public class WaitingRoomException extends RuntimeException {
 
     public enum ErrorCode {

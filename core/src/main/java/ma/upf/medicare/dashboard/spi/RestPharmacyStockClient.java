@@ -65,9 +65,10 @@ public class RestPharmacyStockClient implements PharmacyStockClient {
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
                     .GET();
-            if (tokenProvider != null) {
-                tokenProvider.getAccessToken().ifPresent(tok -> reqBuilder.header("Authorization", "Bearer " + tok));
-            }
+            var token = tokenProvider == null ? java.util.Optional.<String>empty() : tokenProvider.getAccessToken();
+            if (token.isEmpty() || token.get().isBlank())
+                return StockOutIndicatorDto.unavailable("dashboard.status.unavailable_service");
+            reqBuilder.header("Authorization", "Bearer " + token.get());
             HttpRequest request = reqBuilder.build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
