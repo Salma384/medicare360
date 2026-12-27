@@ -38,6 +38,7 @@
   "users": [
     {"username":"admin1","enabled":true,"firstName":"Admin","lastName":"Demo","email":"admin1@medicare.test","emailVerified":true,"realmRoles":["ADMIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"medecin1","enabled":true,"firstName":"Medecin","lastName":"Demo","email":"medecin1@medicare.test","emailVerified":true,"realmRoles":["MEDECIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
+    {"username":"medecin2","enabled":true,"firstName":"Medecin","lastName":"Demo","email":"medecin2@medicare.test","emailVerified":true,"realmRoles":["MEDECIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"infirmier1","enabled":true,"firstName":"Infirmier","lastName":"Demo","email":"infirmier1@medicare.test","emailVerified":true,"realmRoles":["INFIRMIER"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"pharmacien1","enabled":true,"firstName":"Pharmacien","lastName":"Demo","email":"pharmacien1@medicare.test","emailVerified":true,"realmRoles":["PHARMACIEN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"laborantin1","enabled":true,"firstName":"Laborantin","lastName":"Demo","email":"laborantin1@medicare.test","emailVerified":true,"realmRoles":["LABORANTIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
