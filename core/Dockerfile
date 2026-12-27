@@ -22,6 +22,7 @@ RUN printf '%s\n' 'embed-server' \
   'stop-embedded-server' > /tmp/setup.cli \
   && /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/setup.cli \
   && rm -rf /opt/jboss/wildfly/standalone/configuration/standalone_xml_history /opt/jboss/wildfly/bin/client
+RUN mkdir -p /opt/jboss/uploads
 COPY --from=build /app/target/medicare.war /opt/jboss/wildfly/standalone/deployments/
 USER jboss
 CMD ["/opt/jboss/wildfly/bin/standalone.sh", "-b", "0.0.0.0", "-bmanagement", "0.0.0.0"]
