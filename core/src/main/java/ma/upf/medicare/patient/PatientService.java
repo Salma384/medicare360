@@ -9,7 +9,14 @@ import ma.upf.medicare.audit.Audite;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.annotation.Resource;
 import jakarta.ejb.SessionContext;
+import jakarta.ejb.EJB;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.time.Instant;
+import ma.upf.medicare.security.ControleAcces;
+import ma.upf.medicare.security.Delegation;
 import java.util.ArrayList;
 import java.util.List;
 import ma.upf.medicare.dossier.DossierMedical;
@@ -19,6 +26,8 @@ import ma.upf.medicare.personnel.Medecin;
 public class PatientService {
     @PersistenceContext
     EntityManager em;
+    @EJB
+    ControleAcces acces;
 
 @Audite(action = "CREATION", entite = "Patient")
 @RolesAllowed({"ADMIN", "MEDECIN"})
@@ -27,6 +36,10 @@ public class PatientService {
         verifierCin(dto.cin());
         Patient p = new Patient();
         appliquer(dto, p);
+        // Sans ce lien, le médecin n'aurait plus accès au patient qu'il vient de créer
+        if (ctx.isCallerInRole("MEDECIN")) {
+            p.medecinTraitant = medecinConnecte();
+        }
         em.persist(p);
         return versDto(p);
     }
@@ -35,6 +48,7 @@ public class PatientService {
 @RolesAllowed({"ADMIN", "MEDECIN"})
 
     public PatientDTO modifier(Long id, @Valid PatientDTO dto) {
+        acces.verifier(id);
         Patient p = trouver(id);
         if (p.version != dto.version()) {
             throw new PatientException("Dossier modifié entre-temps, rechargez la page");
@@ -51,6 +65,7 @@ public class PatientService {
 @RolesAllowed({"ADMIN", "MEDECIN"})
 
     public void archiver(Long id) {
+        acces.verifier(id);
         trouver(id).archive = true;
     }
 
@@ -58,6 +73,7 @@ public class PatientService {
 @RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
 
     public PatientDTO consulter(Long id) {
+        acces.verifier(id);
         return versDto(trouver(id));
     }
 
@@ -113,6 +129,9 @@ public class PatientService {
                         "%" + r.pathologie().toLowerCase() + "%"));
             filtres.add(cb.or(p.get("id").in(sous), p.get("id").in(codee)));
         }
+        if (ctx.isCallerInRole("MEDECIN")) {
+            filtres.add(mesPatients(cb, requete, p));
+        }
         requete.where(filtres.toArray(new Predicate[0]))
                .orderBy(cb.asc(p.get("nom")), cb.asc(p.get("id")));
         int limite = Math.min(Math.max(taille, 1), 100);
@@ -128,6 +147,29 @@ public class PatientService {
                 .getResultList().stream()
                 .map(m -> new Choix(m.getId(), m.getNomComplet()))
                 .toList();
+    }
+
+    /** S-07 : les patients dont le médecin connecté est le traitant, ou qui lui sont délégués. */
+    private Predicate mesPatients(CriteriaBuilder cb, CriteriaQuery<Patient> requete,
+            Root<Patient> patient) {
+        String login = ctx.getCallerPrincipal().getName();
+        var suivis = requete.subquery(Long.class);
+        var s = suivis.from(Patient.class);
+        suivis.select(s.get("id"))
+                .where(cb.equal(s.get("medecinTraitant").get("login"), login));
+        var delegues = requete.subquery(Long.class);
+        var d = delegues.from(Delegation.class);
+        delegues.select(d.get("patientId"))
+                .where(cb.equal(d.get("loginDelegue"), login),
+                        cb.greaterThan(d.<Instant>get("expireLe"), Instant.now()));
+        return cb.or(patient.get("id").in(suivis), patient.get("id").in(delegues));
+    }
+
+    private Medecin medecinConnecte() {
+        return em.createQuery("SELECT m FROM Medecin m WHERE m.login = :l", Medecin.class)
+                .setParameter("l", ctx.getCallerPrincipal().getName())
+                .getResultList().stream().findFirst()
+                .orElseThrow(() -> new PatientException("Aucune fiche médecin liée à ce compte"));
     }
 
     private Patient trouver(Long id) {
