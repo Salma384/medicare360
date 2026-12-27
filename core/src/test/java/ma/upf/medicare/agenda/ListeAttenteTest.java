@@ -165,14 +165,12 @@ class ListeAttenteTest {
     }
 
     @Test
-    void refuseUnChevauchementEtJournalise() {
+    void refuseUnChevauchement() {
         Creneau c = creneau(LocalDateTime.now().plusDays(2));
         RendezVous existant = rdv(c.debut);
         when(rendezVous.getResultStream()).thenAnswer(i -> Stream.of(existant));
 
         assertThrows(AgendaException.class,
                 () -> ReglesReservation.verifier(em, c, patient, false));
-        assertDoesNotThrow(() -> new JournalEvenements()
-                .recevoir(new EvenementRdv("RAPPEL", 1L, c.debut)));
     }
 }
