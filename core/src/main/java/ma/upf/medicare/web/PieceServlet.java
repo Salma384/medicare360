@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import ma.upf.medicare.piece.PieceException;
 import ma.upf.medicare.piece.PieceJointe;
 import ma.upf.medicare.piece.PieceService;
@@ -21,12 +23,13 @@ import ma.upf.medicare.security.AccesRefuseException;
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"MEDECIN", "INFIRMIER"}))
 @MultipartConfig(maxFileSize = 10 * 1024 * 1024, maxRequestSize = 11 * 1024 * 1024)
 public class PieceServlet extends HttpServlet {
+    private static final Logger LOG = Logger.getLogger(PieceServlet.class.getName());
+
     @EJB
     transient PieceService pieces;
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-            throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         try {
             Long patientId = patient(req);
             String piece = req.getParameter("piece");
@@ -41,24 +44,37 @@ public class PieceServlet extends HttpServlet {
                     + "." + p.getTypeMime().substring(p.getTypeMime().indexOf('/') + 1) + "\"");
             Files.copy(PieceService.dossier().resolve(p.getNomStocke()), resp.getOutputStream());
         } catch (AccesRefuseException e) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            erreur(resp, HttpServletResponse.SC_FORBIDDEN);
         } catch (PieceException | NumberFormatException e) {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            erreur(resp, HttpServletResponse.SC_NOT_FOUND);
+        } catch (ServletException | IOException e) {
+            LOG.log(Level.SEVERE, "Lecture de la pièce impossible", e);
+            erreur(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
-            throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
         try {
             Part fichier = req.getPart("fichier");
             pieces.ajouter(patient(req), fichier.getSubmittedFileName(),
                     fichier.getInputStream().readAllBytes());
             resp.sendRedirect(req.getRequestURI());
         } catch (AccesRefuseException e) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            erreur(resp, HttpServletResponse.SC_FORBIDDEN);
         } catch (PieceException | IllegalStateException | NumberFormatException e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            erreur(resp, HttpServletResponse.SC_BAD_REQUEST);
+        } catch (ServletException | IOException e) {
+            LOG.log(Level.SEVERE, "Envoi de la pièce impossible", e);
+            erreur(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private void erreur(HttpServletResponse resp, int code) {
+        try {
+            resp.sendError(code);
+        } catch (IOException e) {
+            LOG.log(Level.SEVERE, "Envoi de l'erreur impossible", e);
         }
     }
 
