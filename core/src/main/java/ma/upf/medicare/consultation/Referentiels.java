@@ -21,8 +21,8 @@ public final class Referentiels {
     private Referentiels() {
     }
 
-    public static boolean codeConnu(String code) {
-        return code != null && CIM10.containsKey(code);
+    static Map<String, String> cim10() {
+        return CIM10;
     }
 
     static String normaliser(String nom) {
