@@ -4,6 +4,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.Valid;
+import ma.upf.medicare.agenda.Choix;
 import ma.upf.medicare.audit.Audite;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.annotation.Resource;
@@ -119,6 +120,14 @@ public class PatientService {
                 .setFirstResult(Math.max(page, 0) * limite)
                 .setMaxResults(limite)
                 .getResultList().stream().map(this::versDto).toList();
+    }
+
+    @RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+    public List<Choix> medecins() {
+        return em.createQuery("SELECT m FROM Medecin m ORDER BY m.id", Medecin.class)
+                .getResultList().stream()
+                .map(m -> new Choix(m.getId(), m.getNomComplet()))
+                .toList();
     }
 
     private Patient trouver(Long id) {
