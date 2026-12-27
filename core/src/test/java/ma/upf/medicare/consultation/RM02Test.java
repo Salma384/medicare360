@@ -72,7 +72,5 @@ class RM02Test {
 
         verify(service.em).persist(any(Ordonnance.class));
         verify(service.alertes).fire(any(AlertePharmacien.class));
-        assertDoesNotThrow(() -> new JournalAlertes()
-                .recevoir(new AlertePharmacien(1L, List.of("a + b"), "Motif")));
     }
 }

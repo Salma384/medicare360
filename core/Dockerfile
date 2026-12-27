@@ -29,6 +29,13 @@ RUN printf '%s\n' 'embed-server' \
   '/subsystem=metrics:write-attribute(name=exposed-subsystems,value=["*"])' \
   '/subsystem=metrics:write-attribute(name=prefix,value=wildfly)' \
   '/subsystem=health:write-attribute(name=security-enabled,value=false)' \
+  '/extension=org.wildfly.extension.messaging-activemq:add' \
+  '/subsystem=messaging-activemq:add' \
+  '/socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=artemis:add(host=${env.ARTEMIS_HOST:artemis},port=61616)' \
+  '/subsystem=messaging-activemq/remote-connector=artemis:add(socket-binding=artemis)' \
+  '/subsystem=messaging-activemq/pooled-connection-factory=medicare:add(entries=["java:/jms/MedicareCF"],connectors=[artemis],user="${env.ARTEMIS_USER:medicare}",password="${env.ARTEMIS_PASSWORD:change_me}",transaction=xa,enable-amq1-prefix=false)' \
+  '/subsystem=messaging-activemq/external-jms-queue=lab.demandes:add(entries=["java:/jms/queue/lab.demandes"],enable-amq1-prefix=false)' \
+  '/subsystem=messaging-activemq/external-jms-topic=evenements:add(entries=["java:/jms/topic/evenements"],enable-amq1-prefix=false)' \
   'stop-embedded-server' > /tmp/setup.cli \
   && /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/setup.cli \
   && rm -rf /opt/jboss/wildfly/standalone/configuration/standalone_xml_history /opt/jboss/wildfly/bin/client
