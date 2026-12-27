@@ -7,9 +7,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import ma.upf.medicare.pharmacy.dto.request.AjustementStockRequest;
+import ma.upf.medicare.pharmacy.dto.request.EntreeStockRequest;
 import ma.upf.medicare.pharmacy.dto.request.LotRequest;
 import ma.upf.medicare.pharmacy.dto.response.LotResponse;
+import ma.upf.medicare.pharmacy.dto.response.MouvementStockResponse;
+import ma.upf.medicare.pharmacy.entity.MouvementStock;
+import ma.upf.medicare.pharmacy.mapper.MouvementStockMapper;
 import ma.upf.medicare.pharmacy.service.LotService;
+import ma.upf.medicare.pharmacy.service.StockMovementService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,9 +39,16 @@ import java.util.List;
 public class LotController {
 
     private final LotService lotService;
+    private final StockMovementService stockMovementService;
+    private final MouvementStockMapper mouvementStockMapper;
 
-    public LotController(LotService lotService) {
+    public LotController(
+            LotService lotService,
+            StockMovementService stockMovementService,
+            MouvementStockMapper mouvementStockMapper) {
         this.lotService = lotService;
+        this.stockMovementService = stockMovementService;
+        this.mouvementStockMapper = mouvementStockMapper;
     }
 
     @PostMapping
@@ -98,6 +112,31 @@ public class LotController {
             @PathVariable @Positive Long lotId,
             @Valid @RequestBody LotRequest request) {
         return ResponseEntity.ok(lotService.modifierLot(medicamentId, lotId, request));
+    }
+
+    @PostMapping("/{lotId}/entrees")
+    @Operation(summary = "Enregistrer une entrée de stock sur un lot (F-18)")
+    public ResponseEntity<MouvementStockResponse> enregistrerEntree(
+            @PathVariable @Positive Long medicamentId,
+            @PathVariable @Positive Long lotId,
+            @Valid @RequestBody EntreeStockRequest request) {
+        MouvementStock mouvement = stockMovementService.enregistrerEntree(
+            medicamentId, lotId, request.quantite(), request.motif(), "API-ENTREE-" + lotId + "-" + System.nanoTime());
+        return ResponseEntity.status(HttpStatus.CREATED).body(mouvementStockMapper.toResponse(mouvement));
+    }
+
+    @PostMapping("/{lotId}/ajustements")
+    @Operation(summary = "Enregistrer un ajustement d'inventaire sur un lot (F-18)")
+    public ResponseEntity<MouvementStockResponse> enregistrerAjustement(
+            @PathVariable @Positive Long medicamentId,
+            @PathVariable @Positive Long lotId,
+            @Valid @RequestBody AjustementStockRequest request) {
+        MouvementStock mouvement = stockMovementService.enregistrerAjustement(
+            medicamentId, lotId, request.nouvelleQuantite(), request.motif(), "API-AJUST-" + lotId + "-" + System.nanoTime());
+        if (mouvement == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(mouvementStockMapper.toResponse(mouvement));
     }
 
     @DeleteMapping("/{lotId}")
