@@ -17,8 +17,10 @@ public class PatientDemo {
 
     @PostConstruct
     void charger() {
-        creer("DEMO-A", "medecin1");
-        creer("DEMO-B", "medecin2");
+        for (int i = 1; i <= 200; i++) {
+            String cin = i == 1 ? "DEMO-A" : i == 2 ? "DEMO-B" : "DEMO-" + i;
+            creer(cin, "medecin" + ((i - 1) % 10 + 1));
+        }
     }
 
     private void creer(String cin, String login) {
