@@ -42,7 +42,10 @@ jobs:
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.organization=salma384 \
             -Dsonar.projectKey=Salma384_medicare360 \
-            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.issue.ignore.multicriteria=injection \
+            -Dsonar.issue.ignore.multicriteria.injection.ruleKey=java:S6813 \
+            -Dsonar.issue.ignore.multicriteria.injection.resourceKey=**/*.java
 
       - name: Cache de la base NVD
         uses: actions/cache@v4

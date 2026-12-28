@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import ma.upf.medicare.dashboard.model.DashboardPeriod;
 import ma.upf.medicare.dashboard.model.DashboardSnapshotDto;
 import ma.upf.medicare.dashboard.service.DashboardCacheService;
@@ -28,6 +30,7 @@ import ma.upf.medicare.web.model.NavigationMenuBuilder;
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"ADMIN", "MEDECIN", "COMPTABLE", "PHARMACIEN"}))
 public class DashboardServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(DashboardServlet.class.getName());
     static final String VIEW_PATH = "/WEB-INF/views/dashboard/dashboard.jsp";
     static final String SESSION_LOCALE_ATTR = "medicareLocale";
 
@@ -42,7 +45,18 @@ public class DashboardServlet extends HttpServlet {
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
+        try {
+            traiter(req, resp);
+        } catch (IOException | ServletException e) {
+            LOG.log(Level.SEVERE, "Erreur du tableau de bord", e);
+            if (!resp.isCommitted()) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            }
+        }
+    }
+
+    private void traiter(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         Principal principal = req.getUserPrincipal();
         if (principal == null || principal.getName() == null || principal.getName().isBlank()) {

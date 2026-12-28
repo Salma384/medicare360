@@ -43,9 +43,10 @@ public class DashboardCalculatorService {
     @Inject
     private PharmacyStockClient pharmacyStockClient;
 
-    private Clock clock = Clock.systemUTC();
+    private final Clock clock;
 
     public DashboardCalculatorService() {
+        this.clock = Clock.systemUTC();
     }
 
     public DashboardCalculatorService(
