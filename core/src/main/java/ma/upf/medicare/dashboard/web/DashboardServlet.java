@@ -10,12 +10,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import ma.upf.medicare.dashboard.model.DashboardPeriod;
 import ma.upf.medicare.dashboard.model.DashboardSnapshotDto;
 import ma.upf.medicare.dashboard.service.DashboardCacheService;
@@ -29,6 +30,7 @@ import ma.upf.medicare.web.model.NavigationMenuBuilder;
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"ADMIN", "MEDECIN", "COMPTABLE", "PHARMACIEN"}))
 public class DashboardServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(DashboardServlet.class.getName());
     static final String VIEW_PATH = "/WEB-INF/views/dashboard/dashboard.jsp";
     static final String SESSION_LOCALE_ATTR = "medicareLocale";
 
@@ -46,10 +48,11 @@ public class DashboardServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         try {
             traiter(req, resp);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        } catch (ServletException e) {
-            throw new IllegalStateException("Erreur du tableau de bord", e);
+        } catch (IOException | ServletException e) {
+            LOG.log(Level.SEVERE, "Erreur du tableau de bord", e);
+            if (!resp.isCommitted()) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            }
         }
     }
 
