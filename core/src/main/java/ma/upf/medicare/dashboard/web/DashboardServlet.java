@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
@@ -42,7 +43,17 @@ public class DashboardServlet extends HttpServlet {
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
+        try {
+            traiter(req, resp);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (ServletException e) {
+            throw new IllegalStateException("Erreur du tableau de bord", e);
+        }
+    }
+
+    private void traiter(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         Principal principal = req.getUserPrincipal();
         if (principal == null || principal.getName() == null || principal.getName().isBlank()) {

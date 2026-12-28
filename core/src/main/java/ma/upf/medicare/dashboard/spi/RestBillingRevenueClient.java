@@ -60,7 +60,7 @@ public class RestBillingRevenueClient implements BillingRevenueClient {
             return RevenueIndicatorDto.unavailable("dashboard.status.unavailable_service");
         }
         try {
-            String uri = baseUrl.replaceAll("/+$", "")
+            String uri = Urls.sansSlashFinal(baseUrl)
                     + "/api/v1/billing/revenue?start=" + period.startDate()
                     + "&end=" + period.endDate();
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(URI.create(uri))

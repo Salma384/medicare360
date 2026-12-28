@@ -74,7 +74,7 @@ public class KeycloakServiceTokenProvider implements ServiceTokenProvider {
 
     private Optional<String> fetchToken(Instant now) {
         try {
-            String tokenUrl = issuer.replaceAll("/+$", "") + "/protocol/openid-connect/token";
+            String tokenUrl = Urls.sansSlashFinal(issuer) + "/protocol/openid-connect/token";
             String form = "grant_type=client_credentials"
                     + "&client_id=" + URLEncoder.encode(CLIENT_ID, StandardCharsets.UTF_8)
                     + "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8);

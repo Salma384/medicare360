@@ -25,8 +25,11 @@ public class RestPharmacyStockClient implements PharmacyStockClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(3);
-    private static final Pattern ITEM_PATTERN = Pattern.compile(
-            "\\{[^}]*\"medicationCode\"\\s*:\\s*\"([^\"]+)\"[^}]*\"medicationName\"\\s*:\\s*\"([^\"]+)\"[^}]*\"currentStock\"\\s*:\\s*([0-9]+)[^}]*\"threshold\"\\s*:\\s*([0-9]+)[^}]*\\}");
+    private static final Pattern OBJECT_PATTERN = Pattern.compile("\\{[^{}]*+\\}");
+    private static final Pattern CODE_PATTERN = Pattern.compile("\"medicationCode\"\\s*+:\\s*+\"([^\"]++)\"");
+    private static final Pattern NAME_PATTERN = Pattern.compile("\"medicationName\"\\s*+:\\s*+\"([^\"]++)\"");
+    private static final Pattern STOCK_PATTERN = Pattern.compile("\"currentStock\"\\s*+:\\s*+([0-9]++)");
+    private static final Pattern THRESHOLD_PATTERN = Pattern.compile("\"threshold\"\\s*+:\\s*+([0-9]++)");
 
     private final HttpClient httpClient;
     private final String baseUrl;
@@ -60,7 +63,7 @@ public class RestPharmacyStockClient implements PharmacyStockClient {
             return StockOutIndicatorDto.unavailable("dashboard.status.unavailable_service");
         }
         try {
-            String uri = baseUrl.replaceAll("/+$", "") + "/api/v1/pharmacy/stock-outs";
+            String uri = Urls.sansSlashFinal(baseUrl) + "/api/v1/pharmacy/stock-outs";
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(URI.create(uri))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
@@ -86,14 +89,16 @@ public class RestPharmacyStockClient implements PharmacyStockClient {
 
     static StockOutIndicatorDto parseStockOuts(String json) {
         List<StockOutItemDto> items = new ArrayList<>();
-        Matcher matcher = ITEM_PATTERN.matcher(json);
-        while (matcher.find()) {
-            items.add(new StockOutItemDto(
-                    matcher.group(1),
-                    matcher.group(2),
-                    Integer.parseInt(matcher.group(3)),
-                    Integer.parseInt(matcher.group(4))
-            ));
+        Matcher objet = OBJECT_PATTERN.matcher(json);
+        while (objet.find()) {
+            String bloc = objet.group();
+            String code = champ(CODE_PATTERN, bloc);
+            String nom = champ(NAME_PATTERN, bloc);
+            String stock = champ(STOCK_PATTERN, bloc);
+            String seuil = champ(THRESHOLD_PATTERN, bloc);
+            if (code != null && nom != null && stock != null && seuil != null) {
+                items.add(new StockOutItemDto(code, nom, Integer.parseInt(stock), Integer.parseInt(seuil)));
+            }
         }
         return new StockOutIndicatorDto(
                 IndicatorStatus.AVAILABLE,
@@ -101,6 +106,11 @@ public class RestPharmacyStockClient implements PharmacyStockClient {
                 List.copyOf(items),
                 "dashboard.status.available"
         );
+    }
+
+    private static String champ(Pattern motif, String bloc) {
+        Matcher m = motif.matcher(bloc);
+        return m.find() ? m.group(1) : null;
     }
 
     private static String resolveBaseUrl() {
