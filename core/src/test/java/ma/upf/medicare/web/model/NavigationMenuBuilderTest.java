@@ -29,7 +29,7 @@ class NavigationMenuBuilderTest {
 
         assertTrue(items.stream().anyMatch(i -> "home".equals(i.id()) && i.available()));
         assertTrue(items.stream().anyMatch(i -> "admin-health".equals(i.id()) && i.available()));
-        assertTrue(items.stream().anyMatch(i -> "admin-users".equals(i.id()) && !i.available()));
+        assertTrue(items.stream().anyMatch(i -> "admin-users".equals(i.id()) && i.available()));
         assertTrue(items.stream().anyMatch(i -> "profil".equals(i.id()) && i.available()));
         assertFalse(items.stream().anyMatch(i -> i.id().startsWith("med-")));
     }
