@@ -20,11 +20,11 @@ class UtilisateurServiceTest {
     @Test
     void transmetLesOperationsValides() {
         service.lister("a");
-        service.creer("inf1", "A", "B", "a@b.ma", "motdepasse-long", "INFIRMIER");
+        service.creer("inf1", "A", "B", "a@b.ma", "motdepasse-long", "COMPTABLE", null);
         service.changerRole("id", "COMPTABLE", "admin1");
         service.activer("id", false, "admin1");
 
-        verify(service.keycloak).creer("inf1", "A", "B", "a@b.ma", "motdepasse-long", "INFIRMIER");
+        verify(service.keycloak).creer("inf1", "A", "B", "a@b.ma", "motdepasse-long", "COMPTABLE");
         verify(service.keycloak).changerRole("id", "COMPTABLE");
         verify(service.keycloak).activer("id", false);
     }
@@ -32,9 +32,9 @@ class UtilisateurServiceTest {
     @Test
     void refuseLesDemandesInvalides() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer("u", "A", "B", "a@b.ma", "court", "ADMIN"));
+                () -> service.creer("u", "A", "B", "a@b.ma", "court", "ADMIN", null));
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(" ", "A", "B", "a@b.ma", "motdepasse-long", "ADMIN"));
+                () -> service.creer(" ", "A", "B", "a@b.ma", "motdepasse-long", "ADMIN", null));
         assertThrows(IllegalArgumentException.class,
                 () -> service.changerRole("id", "SERVICE", "admin1"));
         assertThrows(IllegalArgumentException.class, () -> service.activer("id", false, "med1"));
