@@ -11,6 +11,7 @@ class PatientServiceTest {
     void archiverNeSupprimePas() {
         PatientService service = new PatientService();
         service.em = mock(EntityManager.class);
+        service.acces = mock(ma.upf.medicare.security.ControleAcces.class);
         Patient p = new Patient();
         when(service.em.find(Patient.class, 1L)).thenReturn(p);
 

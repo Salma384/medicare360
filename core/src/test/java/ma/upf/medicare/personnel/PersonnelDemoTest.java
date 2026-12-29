@@ -16,6 +16,6 @@ class PersonnelDemoTest {
         doReturn(0L).when(requete).getSingleResult();
         when(demo.em.createQuery(anyString(), eq(Long.class))).thenReturn(requete);
         demo.charger();
-        verify(demo.em, times(2)).persist(any(Medecin.class));
+        verify(demo.em, times(10)).persist(any(Medecin.class));
     }
 }

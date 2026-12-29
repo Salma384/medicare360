@@ -1,0 +1,13 @@
+package ma.upf.medicare.dashboard.service;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.junit.jupiter.api.Test;
+
+class DashboardCalculatorConstructeurTest {
+
+    @Test
+    void leConstructeurParDefautCreeLeService() {
+        assertNotNull(new DashboardCalculatorService());
+    }
+}

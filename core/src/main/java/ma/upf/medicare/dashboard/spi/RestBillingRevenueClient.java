@@ -60,16 +60,17 @@ public class RestBillingRevenueClient implements BillingRevenueClient {
             return RevenueIndicatorDto.unavailable("dashboard.status.unavailable_service");
         }
         try {
-            String uri = baseUrl.replaceAll("/+$", "")
+            String uri = Urls.sansSlashFinal(baseUrl)
                     + "/api/v1/billing/revenue?start=" + period.startDate()
                     + "&end=" + period.endDate();
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(URI.create(uri))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
                     .GET();
-            if (tokenProvider != null) {
-                tokenProvider.getAccessToken().ifPresent(tok -> reqBuilder.header("Authorization", "Bearer " + tok));
-            }
+            var token = tokenProvider == null ? java.util.Optional.<String>empty() : tokenProvider.getAccessToken();
+            if (token.isEmpty() || token.get().isBlank())
+                return RevenueIndicatorDto.unavailable("dashboard.status.unavailable_service");
+            reqBuilder.header("Authorization", "Bearer " + token.get());
             HttpRequest request = reqBuilder.build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

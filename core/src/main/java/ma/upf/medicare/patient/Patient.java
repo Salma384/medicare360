@@ -27,10 +27,18 @@ public class Patient {
     @ManyToOne(fetch = FetchType.LAZY)
     Medecin medecinTraitant;
     boolean archive;
+    /** S-06 : service d'hospitalisation, compare a celui de l'infirmier. */
+    String service;
+    @Column(unique = true)
+    String login;
     LocalDateTime creeLe;
 
     @PrePersist
     void avantInsertion() {
         creeLe = LocalDateTime.now();
+    }
+
+    public Long getId() {
+        return id;
     }
 }

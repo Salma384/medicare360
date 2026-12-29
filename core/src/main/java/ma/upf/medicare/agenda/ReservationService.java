@@ -14,7 +14,7 @@ import jakarta.annotation.Resource;
 import jakarta.ejb.SessionContext;
 
 @Stateful
-@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
+@RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER", "PATIENT"})
 public class ReservationService {
     @PersistenceContext
     EntityManager em;
@@ -69,58 +69,20 @@ public class ReservationService {
         if (c.debut.isBefore(LocalDateTime.now())) {
             throw new AgendaException("Ce créneau est passé");
         }
-        Patient patient = em.find(Patient.class, patientId, LockModeType.PESSIMISTIC_WRITE);
+        // Un patient ne réserve que pour lui-même, quel que soit l'identifiant envoyé
+        Long cible = ctx.isCallerInRole("PATIENT") ? Proprietaire.patientConnecte(em, ctx) : patientId;
+        Patient patient = em.find(Patient.class, cible, LockModeType.PESSIMISTIC_WRITE);
         if (patient == null) {
             throw new AgendaException("Patient introuvable");
         }
-        boolean conflit = em.createQuery(
-                        "SELECT r FROM RendezVous r WHERE r.patient = :p", RendezVous.class)
-                .setParameter("p", patient)
-                .getResultStream()
-                .anyMatch(r -> r.statut != StatutRendezVous.ANNULE
-                        && chevauche(c.debut, c.duree, r.creneau.debut, r.creneau.duree));
-        if (conflit) {
-            throw new AgendaException("Le patient a déjà un rendez-vous à cette heure");
-        }
-	
-	verifierRM06(c, patient);
+        ReglesReservation.verifier(em, c, patient, ctx.isCallerInRole("PATIENT"));
         c.reserve = true;
         RendezVous rdv = new RendezVous();
         rdv.patient = patient;
         rdv.creneau = c;
+        // Réservé à moins de 24 h : confirmé d'office, sinon RM-01 le libérerait aussitôt
+        rdv.confirme = c.debut.isBefore(LocalDateTime.now().plusHours(24));
         em.persist(rdv);
         return rdv.id;
-    }
-
-    private void verifierRM06(Creneau c, Patient patient) {
-        em.lock(c.medecin, LockModeType.PESSIMISTIC_WRITE);
-        var jour = c.debut.toLocalDate();
-        long duJour = em.createQuery("SELECT COUNT(r) FROM RendezVous r "
-                        + "WHERE r.creneau.medecin = :m AND r.statut <> :s "
-                        + "AND r.creneau.debut >= :d AND r.creneau.debut < :f", Long.class)
-                .setParameter("m", c.medecin)
-                .setParameter("s", StatutRendezVous.ANNULE)
-                .setParameter("d", jour.atStartOfDay())
-                .setParameter("f", jour.plusDays(1).atStartOfDay())
-                .getSingleResult();
-        long futurs = em.createQuery("SELECT COUNT(r) FROM RendezVous r "
-                        + "WHERE r.patient = :p AND r.statut = :s "
-                        + "AND r.creneau.debut > :now", Long.class)
-                .setParameter("p", patient)
-                .setParameter("s", StatutRendezVous.PREVU)
-                .setParameter("now", LocalDateTime.now())
-                .getSingleResult();
-        RegleRM06.verifierLimites(duJour, futurs);
-
-        if (ctx.isCallerInRole("PATIENT")) {
-            var absences = em.createQuery("SELECT r.creneau.debut FROM RendezVous r "
-                            + "WHERE r.patient = :p AND r.statut = :s", LocalDateTime.class)
-                    .setParameter("p", patient)
-                    .setParameter("s", StatutRendezVous.ABSENT)
-                    .getResultList();
-            if (RegleRM06.bloqueEnLigne(absences, LocalDateTime.now())) {
-                throw new AgendaException("Réservation en ligne bloquée pendant 30 jours");
-            }
-        }
     }
 }

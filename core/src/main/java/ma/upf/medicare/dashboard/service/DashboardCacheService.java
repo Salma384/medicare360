@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import ma.upf.medicare.dashboard.model.ConsultationsIndicatorDto;
 import ma.upf.medicare.dashboard.model.DashboardPeriod;
 import ma.upf.medicare.dashboard.model.DashboardSnapshotDto;
@@ -35,7 +36,8 @@ public class DashboardCacheService {
     private static final String TTL_PROPERTY = "medicare.dashboard.cache.ttl.seconds";
 
     private final ConcurrentHashMap<DashboardPeriod, CacheEntry> cache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<DashboardPeriod, Object> locks = new ConcurrentHashMap<>();
+    private final ReentrantLock[] locks = java.util.stream.Stream.generate(ReentrantLock::new)
+            .limit(32).toArray(ReentrantLock[]::new);
 
     @EJB
     private DashboardCalculatorService calculatorService;
@@ -100,8 +102,9 @@ public class DashboardCacheService {
             return existing.snapshot();
         }
 
-        Object lock = locks.computeIfAbsent(period, p -> new Object());
-        synchronized (lock) {
+        ReentrantLock lock = locks[Math.floorMod(period.hashCode(), locks.length)];
+        lock.lock();
+        try {
             Instant lockedNow = clock.instant();
             CacheEntry lockedExisting = cache.get(period);
             if (lockedExisting != null && !shouldRecompute(lockedExisting, forceRefresh, lockedNow)) {
@@ -111,6 +114,8 @@ public class DashboardCacheService {
             DashboardSnapshotDto computed = calculatorService.computeDashboard(period);
             cache.put(period, new CacheEntry(computed, lockedNow, lockedNow.plus(ttl)));
             return computed;
+        } finally {
+            lock.unlock();
         }
     }
 
@@ -138,7 +143,6 @@ public class DashboardCacheService {
                 break;
             }
             cache.remove(oldestKey);
-            locks.remove(oldestKey);
         }
     }
 

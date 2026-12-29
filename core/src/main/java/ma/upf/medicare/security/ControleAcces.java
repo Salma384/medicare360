@@ -23,11 +23,15 @@ public class ControleAcces {
     AuditService audit;
 
     public void verifier(Long patientId) {
-        if (!ctx.isCallerInRole("MEDECIN")) {
+        boolean medecin = ctx.isCallerInRole("MEDECIN");
+        if (!medecin && !ctx.isCallerInRole("INFIRMIER")) {
             return;
         }
         String login = ctx.getCallerPrincipal().getName();
-        if (estTraitant(patientId, login) || estDelegue(patientId, login)) {
+        boolean autorise = medecin
+                ? estTraitant(patientId, login) || estDelegue(patientId, login)
+                : estDeSonService(patientId, login);
+        if (autorise) {
             return;
         }
         audit.enregistrer(new JournalAudit(login, "ACCES_REFUSE", "DossierMedical",
@@ -38,6 +42,15 @@ public class ControleAcces {
     public boolean estTraitant(Long patientId, String login) {
         return em.createQuery("SELECT COUNT(p) FROM Patient p "
                         + "WHERE p.id = :id AND p.medecinTraitant.login = :login", Long.class)
+                .setParameter("id", patientId)
+                .setParameter("login", login)
+                .getSingleResult() > 0;
+    }
+
+    /** Refuse par defaut : un patient ou un infirmier sans service ne donne aucun acces. */
+    private boolean estDeSonService(Long patientId, String login) {
+        return em.createQuery("SELECT COUNT(p) FROM Patient p, Infirmier i "
+                        + "WHERE p.id = :id AND i.login = :login AND p.service = i.service", Long.class)
                 .setParameter("id", patientId)
                 .setParameter("login", login)
                 .getSingleResult() > 0;

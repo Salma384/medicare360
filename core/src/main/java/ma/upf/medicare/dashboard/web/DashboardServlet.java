@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import ma.upf.medicare.dashboard.model.DashboardPeriod;
 import ma.upf.medicare.dashboard.model.DashboardSnapshotDto;
 import ma.upf.medicare.dashboard.service.DashboardCacheService;
@@ -24,10 +26,11 @@ import ma.upf.medicare.web.model.NavigationMenuBuilder;
  * MVC controller for the F-30 executive & departmental dashboard.
  * Restricted server-side to ADMIN, MEDECIN, COMPTABLE, and PHARMACIEN roles.
  */
-@WebServlet(name = "DashboardServlet", urlPatterns = {"/dashboard"})
+@WebServlet(name = "DashboardServlet", urlPatterns = {"/dashboard", "/dashboard/data"})
 @ServletSecurity(@HttpConstraint(rolesAllowed = {"ADMIN", "MEDECIN", "COMPTABLE", "PHARMACIEN"}))
 public class DashboardServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(DashboardServlet.class.getName());
     static final String VIEW_PATH = "/WEB-INF/views/dashboard/dashboard.jsp";
     static final String SESSION_LOCALE_ATTR = "medicareLocale";
 
@@ -42,7 +45,18 @@ public class DashboardServlet extends HttpServlet {
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
+        try {
+            traiter(req, resp);
+        } catch (IOException | ServletException e) {
+            LOG.log(Level.SEVERE, "Erreur du tableau de bord", e);
+            if (!resp.isCommitted()) {
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            }
+        }
+    }
+
+    private void traiter(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         Principal principal = req.getUserPrincipal();
         if (principal == null || principal.getName() == null || principal.getName().isBlank()) {
@@ -60,14 +74,53 @@ public class DashboardServlet extends HttpServlet {
 
         Locale locale = resolveLocale(req);
         boolean forceRefresh = "true".equalsIgnoreCase(req.getParameter("refresh"));
-        DashboardPeriod period = DashboardPeriod.last30Days(LocalDate.now());
+        resp.setHeader("Cache-Control", "private, no-store");
+        DashboardPeriod period;
+        String format;
+        try {
+            format = DashboardFilters.value(req, "export");
+            if (format != null && !Set.of("pdf","xlsx").contains(format)) throw new IllegalArgumentException();
+            period = DashboardFilters.parse(req, roles.contains("MEDECIN") && !roles.contains("ADMIN")
+                    ? principal.getName() : null);
+        } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
+            resp.sendError(400);
+            return;
+        }
         DashboardSnapshotDto snapshot = dashboardCacheService.getDashboard(period, forceRefresh, Set.copyOf(roles));
+
+        if (format != null) {
+            byte[] bytes;
+            try {
+                bytes = DashboardReport.render(snapshot, locale, format);
+            } catch (IOException | RuntimeException failure) {
+                resp.sendError(500);
+                return;
+            }
+            resp.setContentType(format.equals("pdf") ? "application/pdf"
+                    : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            resp.setHeader("Content-Disposition", "attachment; filename=medicare-" + period.endDate() + "." + format);
+            resp.setContentLength(bytes.length);
+            resp.getOutputStream().write(bytes);
+            return;
+        }
+        if ("/dashboard/data".equals(req.getServletPath())) {
+            resp.setContentType("application/json;charset=UTF-8");
+            try (var json = jakarta.json.bind.JsonbBuilder.create()) {
+                json.toJson(DashboardData.of(snapshot), resp.getWriter());
+            } catch (Exception failure) {
+                throw new ServletException(failure);
+            }
+            return;
+        }
 
         req.setAttribute("currentLocale", locale.getLanguage());
         req.setAttribute("principalName", principal.getName());
         req.setAttribute("primaryRole", roles.isEmpty() ? "ADMIN" : roles.get(0));
         req.setAttribute("menuItems", NavigationMenuBuilder.buildMenu(roles));
         req.setAttribute("snapshot", snapshot);
+        if (snapshot != null && snapshot.generatedAt() != null)
+            req.setAttribute("generated", java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'")
+                    .withZone(java.time.ZoneOffset.UTC).format(snapshot.generatedAt()));
         req.setAttribute("cacheTtlSeconds", dashboardCacheService.getTtl().toSeconds());
 
         req.getRequestDispatcher(VIEW_PATH).forward(req, resp);

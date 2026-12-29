@@ -106,3 +106,7 @@
     padding-bottom: 0.3rem;
     border-bottom: 1px solid var(--bg-page);
 }
+
+#filters {display:flex;flex-direction:row;flex-wrap:wrap;gap:1rem;align-items:end;margin-bottom:1rem}
+#filters input {display:block;padding:.6rem;border:1px solid #94afc4;border-radius:.5rem;width:10rem}
+.fallback-charts meter {width:min(60%,30rem)}

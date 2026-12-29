@@ -23,21 +23,22 @@
 
         <div class="module-grid">
             <c:forEach var="item" items="${menuItems}">
-                <article class="module-card ${item.available ? 'is-available' : 'is-upcoming'}">
+                <c:if test="${item.available() and item.id() ne 'home'}">
+                <article class="module-card ${item.available() ? 'is-available' : 'is-upcoming'}">
                     <div class="module-card-top">
-                        <span class="module-icon-box"><ui:icon name="${item.iconName}" /></span>
-                        <c:if test="${not item.available}">
+                        <span class="module-icon-box"><ui:icon name="${item.iconName()}" /></span>
+                        <c:if test="${not item.available()}">
                             <span class="soon-pill"><fmt:message key="sidebar.badge.soon" /></span>
                         </c:if>
                     </div>
                     <div class="module-body">
-                        <h3 class="module-title"><fmt:message key="${item.labelKey}" /></h3>
-                        <p class="module-desc"><fmt:message key="${item.descriptionKey}" /></p>
+                        <h3 class="module-title"><fmt:message key="${item.labelKey()}" /></h3>
+                        <p class="module-desc"><fmt:message key="${item.descriptionKey()}" /></p>
                     </div>
                     <div class="module-footer">
                         <c:choose>
-                            <c:when test="${item.available}">
-                                <a href="<c:url value='${item.path}' />" class="module-link">
+                            <c:when test="${item.available()}">
+                                <a href="<c:url value='${item.path()}' />" class="module-link">
                                     <span><fmt:message key="home.modules.action.open" /></span>
                                     <ui:icon name="arrow-right" />
                                 </a>
@@ -50,20 +51,24 @@
                         </c:choose>
                     </div>
                 </article>
+                </c:if>
             </c:forEach>
         </div>
     </section>
 
-    <section class="workspace-slot">
-        <div class="slot-icon">
-            <ui:icon name="bell" />
-        </div>
-        <div class="slot-content">
-            <div class="slot-header">
-                <h2 class="slot-title"><fmt:message key="home.future.title" /></h2>
-                <span class="soon-pill"><fmt:message key="home.future.badge" /></span>
-            </div>
-            <p class="slot-desc"><fmt:message key="home.future.desc" /></p>
-        </div>
-    </section>
+
+    <c:if test="${userRoles.contains('MEDECIN')}">
+        <form id="doctor-queue" class="profile-panel" method="post" action="<c:url value='/teleconsultation/medecin/file'/>">
+            <h2>${currentLocale eq 'en' ? 'Remote consultation' : 'Téléconsultation'}</h2>
+            <input type="hidden" name="_csrf" value="<c:out value='${sessionScope.csrfToken}'/>">
+            <label>${currentLocale eq 'en' ? 'Appointment ID' : 'Identifiant du rendez-vous'}
+                <input name="rdvId" maxlength="100" required>
+            </label>
+            <button name="action" value="ready">${currentLocale eq 'en' ? 'Ready' : 'Prêt'}</button>
+            <button name="action" value="start">${currentLocale eq 'en' ? 'Start chat' : 'Démarrer le chat'}</button>
+            <button name="action" value="complete">${currentLocale eq 'en' ? 'Finish' : 'Terminer'}</button>
+            <button name="action" value="cancel">${currentLocale eq 'en' ? 'Cancel' : 'Annuler'}</button>
+            <output aria-live="polite"></output>
+        </form>
+    </c:if>
 </ui:layout>

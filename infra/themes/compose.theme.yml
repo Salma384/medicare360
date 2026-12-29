@@ -1,0 +1,7 @@
+# Optional on a dedicated Keycloak instance. No realm import changes.
+services:
+  keycloak:
+    environment:
+      KC_SPI_THEME_DEFAULT: medicare
+    volumes:
+      - ./infra/themes/medicare:/opt/keycloak/themes/medicare:ro

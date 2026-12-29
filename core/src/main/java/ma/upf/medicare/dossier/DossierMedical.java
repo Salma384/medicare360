@@ -2,7 +2,9 @@ package ma.upf.medicare.dossier;
 
 import jakarta.persistence.*;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import ma.upf.medicare.patient.Patient;
 
 @Entity
@@ -24,4 +26,6 @@ public class DossierMedical {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "dossier_id")
     List<Traitement> traitements = new ArrayList<>();
+    @ManyToMany
+    Set<Pathologie> pathologies = new HashSet<>();
 }
