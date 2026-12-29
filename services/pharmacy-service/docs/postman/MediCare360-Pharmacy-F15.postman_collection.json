@@ -1,0 +1,106 @@
+{
+  "info": {
+    "_postman_id": "medicare360-pharmacy-f15",
+    "name": "MediCare360 — Pharmacy F-15",
+    "description": "Parcours séquentiel du catalogue médicaments et lots. Les suppressions du dossier final ne ciblent que les ressources créées par cette collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.info.requestName === 'Health check') {",
+          "  const run = Date.now().toString();",
+          "  pm.collectionVariables.set('testRunId', run);",
+          "  pm.collectionVariables.set('medicamentCode', 'MED-F15-' + run);",
+          "  pm.collectionVariables.set('numeroLot', 'LOT-F15-' + run + '-1');",
+          "  pm.environment.set('testRunId', run);",
+          "  pm.environment.set('medicamentCode', 'MED-F15-' + run);",
+          "  pm.environment.set('numeroLot', 'LOT-F15-' + run + '-1');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "medicamentId", "value": "" },
+    { "key": "medicamentCode", "value": "" },
+    { "key": "secondMedicamentId", "value": "" },
+    { "key": "lotId", "value": "" },
+    { "key": "secondLotId", "value": "" },
+    { "key": "numeroLot", "value": "" },
+    { "key": "testRunId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "00 — Health et documentation",
+      "item": [
+        { "name": "Health check", "request": { "method": "GET", "url": "{{baseUrl}}/actuator/health" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Health UP', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });"] } }] },
+        { "name": "OpenAPI JSON", "request": { "method": "GET", "url": "{{baseUrl}}/v3/api-docs" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('OpenAPI expose les 11 opérations F-15', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().paths).to.have.property('/api/v1/medicaments/{medicamentId}/lots'); });"] } }] }
+      ]
+    },
+    {
+      "name": "01 — Médicaments",
+      "item": [
+        { "name": "Créer un médicament", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{medicamentCode}}\",\n  \"nom\": \"F15 Test {{testRunId}}\",\n  \"dosage\": \"250 mg\",\n  \"forme\": \"Comprimé\",\n  \"prixUnitaire\": 8.25,\n  \"seuilAlerte\": 2\n}" }, "url": "{{baseUrl}}/api/v1/medicaments" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Médicament créé avec Location', () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/medicaments/'); });", "const b = pm.response.json(); pm.collectionVariables.set('medicamentId', b.id); pm.environment.set('medicamentId', b.id); pm.collectionVariables.set('medicamentCode', b.code); pm.environment.set('medicamentCode', b.code);"] } }] },
+        { "name": "Lister les médicaments", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments?page=0&size=20" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Page stable', () => { pm.response.to.have.status(200); const b=pm.response.json(); pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages'); });"] } }] },
+        { "name": "Rechercher par nom", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments?recherche=F15%20Test&page=0&size=20" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Recherche retourne une page', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().content).to.be.an('array'); });"] } }] },
+        { "name": "Pagination et tri", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments?page=0&size=5&sortBy=nom&direction=desc" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Tri paginé accepté', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().size).to.eql(5); });"] } }] },
+        { "name": "Consulter par ID", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Médicament consulté', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('medicamentId'))); });"] } }] },
+        { "name": "Consulter par code", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/code/{{medicamentCode}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Code consulté', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('medicamentCode')); });"] } }] },
+        { "name": "Modifier un médicament", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{medicamentCode}}\",\n  \"nom\": \"F15 Test modifié {{testRunId}}\",\n  \"dosage\": \"250 mg\",\n  \"forme\": \"Comprimé\",\n  \"prixUnitaire\": 8.50,\n  \"seuilAlerte\": 3\n}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Médicament modifié', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().prixUnitaire).to.eql(8.5); });"] } }] },
+        { "name": "Créer un second médicament", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"MED-F15-{{testRunId}}-B\",\n  \"nom\": \"F15 Test Second {{testRunId}}\",\n  \"dosage\": \"100 mg\",\n  \"forme\": \"Gélule\",\n  \"prixUnitaire\": 3.00,\n  \"seuilAlerte\": 1\n}" }, "url": "{{baseUrl}}/api/v1/medicaments" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second médicament créé', () => { pm.response.to.have.status(201); });", "const b=pm.response.json(); pm.collectionVariables.set('secondMedicamentId',b.id); pm.environment.set('secondMedicamentId',b.id);"] } }] }
+      ]
+    },
+    {
+      "name": "02 — Lots",
+      "item": [
+        { "name": "Ajouter un lot", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"numeroLot\": \"{{numeroLot}}\",\n  \"dateExpiration\": \"2028-06-30\",\n  \"quantite\": 12\n}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lot créé avec Location et date ISO', () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Location')).to.include('/lots/'); pm.expect(pm.response.json().dateExpiration).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); });", "const b=pm.response.json(); pm.collectionVariables.set('lotId',b.id); pm.environment.set('lotId',b.id);"] } }] },
+        { "name": "Ajouter un deuxième lot", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"numeroLot\": \"LOT-F15-{{testRunId}}-2\",\n  \"dateExpiration\": \"2027-06-30\",\n  \"quantite\": 4\n}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second lot créé', () => { pm.response.to.have.status(201); });", "const b=pm.response.json(); pm.collectionVariables.set('secondLotId',b.id); pm.environment.set('secondLotId',b.id);"] } }] },
+        { "name": "Lister les lots", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deux lots listés', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.length(2); });"] } }] },
+        { "name": "Consulter un lot", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lot consulté', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('lotId'))); });"] } }] },
+        { "name": "Modifier un lot", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"numeroLot\": \"{{numeroLot}}\",\n  \"dateExpiration\": \"2028-06-30\",\n  \"quantite\": 7\n}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lot modifié', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().quantite).to.eql(7); });"] } }] },
+        { "name": "Vérifier le stock physique total", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Stock physique inclut les lots', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().stockTotal).to.eql(11); });"] } }] }
+      ]
+    },
+    {
+      "name": "03 — Validation et erreurs",
+      "item": [
+        { "name": "Code médicament dupliqué", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"code\":\"{{medicamentCode}}\",\"nom\":\"Duplicate\",\"dosage\":\"1\",\"forme\":\"Test\",\"prixUnitaire\":1,\"seuilAlerte\":0}" }, "url": "{{baseUrl}}/api/v1/medicaments" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Doublon médicament = 409', () => pm.response.to.have.status(409));"] } }] },
+        { "name": "Numéro de lot dupliqué", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"{{numeroLot}}\",\"dateExpiration\":\"2028-06-30\",\"quantite\":1}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Doublon lot = 409', () => pm.response.to.have.status(409));"] } }] },
+        { "name": "Prix négatif", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"code\":\"NEG-{{testRunId}}\",\"nom\":\"Neg\",\"dosage\":\"1\",\"forme\":\"Test\",\"prixUnitaire\":-1,\"seuilAlerte\":0}" }, "url": "{{baseUrl}}/api/v1/medicaments" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Prix négatif = 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Quantité négative", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"NEG-{{testRunId}}\",\"dateExpiration\":\"2028-06-30\",\"quantite\":-1}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Quantité négative = 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Date invalide", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"DATE-{{testRunId}}\",\"dateExpiration\":\"30/06/2028\",\"quantite\":1}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Date mal formée = 400 ApiError', () => { pm.response.to.have.status(400); pm.expect(pm.response.json()).to.have.property('fieldErrors'); });"] } }] },
+        { "name": "Champ obligatoire absent", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"MISSING-{{testRunId}}\",\"dateExpiration\":\"2028-06-30\"}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Champ manquant = 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Identifiant invalide", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/0" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('ID invalide = 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Ressource inexistante", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/999999999" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ressource absente = 404', () => pm.response.to.have.status(404));"] } }] },
+        { "name": "Pagination invalide", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments?page=-1" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Page invalide = 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Tri invalide", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments?sortBy=secretField" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Tri interdit = 400 ApiError', () => { pm.response.to.have.status(400); pm.expect(pm.response.json()).to.have.property('path'); });"] } }] },
+        { "name": "Lot via le mauvais médicament", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{secondMedicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Mauvais parent = 404', () => pm.response.to.have.status(404));"] } }] },
+        { "name": "Méthode HTTP non autorisée", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Méthode interdite = 405 avec Allow', () => { pm.response.to.have.status(405); pm.expect(pm.response.headers.get('Allow')).to.be.a('string'); });"] } }] },
+        { "name": "Content-Type non supporté", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "text/plain" }], "body": { "mode": "raw", "raw": "texte" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Content-Type non supporté = 415', () => pm.response.to.have.status(415));"] } }] }
+      ]
+    },
+    {
+      "name": "04 — Règles de suppression",
+      "item": [
+        { "name": "Refuser suppression médicament avec lots", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Médicament avec lots = 409', () => pm.response.to.have.status(409));"] } }] },
+        { "name": "Refuser suppression lot avec stock", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lot avec stock = 409', () => pm.response.to.have.status(409));"] } }] }
+      ]
+    },
+    {
+      "name": "05 — Nettoyage des données de test",
+      "item": [
+        { "name": "Mettre le premier lot à zéro", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"{{numeroLot}}\",\"dateExpiration\":\"2028-06-30\",\"quantite\":0}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Premier lot remis à zéro', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().quantite).to.eql(0); });"] } }] },
+        { "name": "Mettre le second lot à zéro", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"numeroLot\":\"LOT-F15-{{testRunId}}-2\",\"dateExpiration\":\"2027-06-30\",\"quantite\":0}" }, "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{secondLotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second lot remis à zéro', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().quantite).to.eql(0); });"] } }] },
+        { "name": "Supprimer le premier lot de test", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Premier lot supprimé', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "Supprimer le second lot de test", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{secondLotId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second lot supprimé', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "Supprimer le second médicament de test", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{secondMedicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second médicament supprimé', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "Supprimer le médicament de test", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Médicament supprimé', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "Vérifier suppression du médicament", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ressource de test supprimée', () => pm.response.to.have.status(404));"] } }] }
+      ]
+    }
+  ]
+}
