@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+            DOMPurify 3.4.17 embarque dans Swagger UI. Correctif : DOMPurify 3.5.0, absent des
+            versions de swagger-ui publiees (verifie le 2026-12-29).
+            La faille concerne l'option SAFE_FOR_TEMPLATES. A revoir avant expiration.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+        <vulnerabilityName>CVE-2026-144292</vulnerabilityName>
+    </suppress>
+</suppressions>
