@@ -1,6 +1,6 @@
 package ma.upf.medicare.pharmacy.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ma.upf.medicare.pharmacy.entity.*;
 import ma.upf.medicare.pharmacy.enums.*;
 import ma.upf.medicare.pharmacy.exception.BusinessException;
