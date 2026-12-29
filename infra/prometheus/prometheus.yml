@@ -5,3 +5,6 @@ scrape_configs:
     fallback_scrape_protocol: PrometheusText0.0.4
     static_configs:
       - targets: ["core:9990"]
+  - job_name: artemis
+    static_configs:
+      - targets: ["artemis:9404"]

@@ -38,7 +38,7 @@ services:
       retries: 10
 
   artemis:
-    image: apache/activemq-artemis:2.37.0-alpine
+    build: ./infra/artemis
     environment:
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
