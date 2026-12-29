@@ -4,3 +4,6 @@ services:
   core:
     build: !reset null
     image: ghcr.io/salma384/medicare360-core:${VERSION:-0.1.0}
+  artemis:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-artemis:${VERSION:-0.1.0}

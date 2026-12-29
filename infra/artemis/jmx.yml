@@ -1,0 +1,9 @@
+includeObjectNames: ["org.apache.activemq.artemis:*"]
+rules:
+  - pattern: 'org.apache.activemq.artemis<broker="([^"]*)", component=addresses, address="([^"]*)", subcomponent=queues, routing-type="([^"]*)", queue="([^"]*)"><>MessageCount'
+    name: artemis_queue_message_count
+    labels:
+      queue: "$4"
+      address: "$2"
+    help: Nombre de messages dans la file
+    type: GAUGE

@@ -7,6 +7,7 @@
     {"id": 2, "type": "timeseries", "title": "Latence moyenne (s)", "gridPos": {"x":12,"y":0,"w":12,"h":8},
      "targets": [{"refId":"A","expr": "sum(rate({__name__=~\"wildfly_undertow_processing_time_total(_seconds)?(_total)?\"}[1m])) / sum(rate(wildfly_undertow_request_count_total[1m]))"}]},
     {"id": 3, "type": "timeseries", "title": "Erreurs par seconde", "gridPos": {"x":0,"y":8,"w":12,"h":8},
-     "targets": [{"refId":"A","expr": "sum(rate(wildfly_undertow_error_count_total[1m]))"}]}
+     "targets": [{"refId":"A","expr": "sum(rate(wildfly_undertow_error_count_total[1m]))"}]},
+    {"id": 4, "type": "timeseries", "title": "Taille des files JMS", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "targets": [{"refId": "A", "expr": "artemis_queue_message_count", "legendFormat": "{{queue}}"}]}
   ]
 }
