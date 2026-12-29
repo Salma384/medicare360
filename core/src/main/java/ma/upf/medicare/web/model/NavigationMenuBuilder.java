@@ -25,7 +25,7 @@ public final class NavigationMenuBuilder {
     private static final Map<String, List<MenuItem>> ROLE_MENUS = Map.of(
             "ADMIN", List.of(
                     new MenuItem("dashboard", "nav.dashboard", "nav.dashboard.desc", "/dashboard", "activity", true),
-                    new MenuItem("admin-users", "nav.admin.users", "nav.admin.users.desc", null, "users", false),
+                    new MenuItem("admin-users", "nav.admin.users", "nav.admin.users.desc", "/admin/utilisateurs", "users", true),
                     new MenuItem("admin-audit", "nav.admin.audit", "nav.admin.audit.desc", null, "shield", false),
                     new MenuItem("admin-health", "nav.admin.health", "nav.admin.health.desc", "/health", "activity", true)
             ),

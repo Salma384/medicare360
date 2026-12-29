@@ -10,6 +10,13 @@
   ]},
   "clients": [
     {
+      "clientId": "medicare-admin",
+      "secret": "${KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
       "clientId": "medicare-core",
       "secret": "${CORE_CLIENT_SECRET}",
       "publicClient": false,
@@ -36,6 +43,12 @@
     }
   ],
   "users": [
+    {
+      "username": "service-account-medicare-admin",
+      "enabled": true,
+      "serviceAccountClientId": "medicare-admin",
+      "clientRoles": {"realm-management": ["manage-users", "view-users", "view-realm"]}
+    },
     {"username":"admin1","enabled":true,"firstName":"Admin","lastName":"Demo","email":"admin1@medicare.test","emailVerified":true,"realmRoles":["ADMIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"medecin1","enabled":true,"firstName":"Medecin","lastName":"Demo","email":"medecin1@medicare.test","emailVerified":true,"realmRoles":["MEDECIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},
     {"username":"medecin2","enabled":true,"firstName":"Medecin","lastName":"Demo","email":"medecin2@medicare.test","emailVerified":true,"realmRoles":["MEDECIN"],"credentials":[{"type":"password","value":"${DEMO_USER_PASSWORD}"}]},

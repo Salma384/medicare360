@@ -52,6 +52,7 @@ const visits: Entry = [CalendarDays, tr('Rendez-vous', 'Appointments'), section(
 const patients: Entry = [Users, tr('Patients', 'Patients'), section('patients')]
 const spaces: Record<string, Entry[]> = {
   ADMIN: [
+    [Users, tr('Utilisateurs', 'Users'), base + '/admin/utilisateurs'],
     [Shield, tr('Journal d’audit', 'Audit log'), base + '/admin/audit'],
     [Activity, tr('Supervision', 'Monitoring'), base + '/health'],
   ],
