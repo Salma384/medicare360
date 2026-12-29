@@ -56,6 +56,8 @@
     <select id="role" name="role">
       <c:forEach var="r" items="${roles}"><option value="${r}">${r}</option></c:forEach>
     </select>
+    <label for="affectation">Service (infirmier) ou spécialité (médecin)</label>
+    <input id="affectation" name="affectation">
     <button type="submit">Créer</button>
   </form>
 </body>

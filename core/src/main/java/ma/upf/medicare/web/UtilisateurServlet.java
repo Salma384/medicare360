@@ -61,7 +61,8 @@ public class UtilisateurServlet extends HttpServlet {
         switch (action) {
             case "creer" -> service.creer(req.getParameter("identifiant"), req.getParameter("prenom"),
                     req.getParameter("nom"), req.getParameter("email"),
-                    req.getParameter("motDePasse"), req.getParameter("role"));
+                    req.getParameter("motDePasse"), req.getParameter("role"),
+                    req.getParameter("affectation"));
             case "role" -> service.changerRole(req.getParameter("id"), req.getParameter("role"), auteur);
             case "activer" -> service.activer(req.getParameter("id"), true, auteur);
             case "desactiver" -> service.activer(req.getParameter("id"), false, auteur);
