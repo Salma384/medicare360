@@ -1,0 +1,96 @@
+{
+  "info": {
+    "_postman_id": "medicare360-pharmacy-f16-f17-f18",
+    "name": "MediCare360 - Pharmacy F-16 / F-17 / F-18",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Stock disponible médicament",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/stock-disponible"
+      }
+    },
+    {
+      "name": "Entrée de stock sur lot",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantite\": 40,\n  \"motif\": \"Réapprovisionnement fournisseur\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}/entrees"
+      }
+    },
+    {
+      "name": "Ajustement de stock sur lot",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nouvelleQuantite\": 25,\n  \"motif\": \"Correction après inventaire\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/medicaments/{{medicamentId}}/lots/{{lotId}}/ajustements"
+      }
+    },
+    {
+      "name": "Délivrer ordonnance (FEFO)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Idempotency-Key", "value": "{{idempotencyKey}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"referenceOrdonnance\": \"{{referenceOrdonnance}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/delivrances"
+      }
+    },
+    {
+      "name": "Lister délivrances",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/delivrances?page=0&size=20"
+      }
+    },
+    {
+      "name": "Lister alertes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/alertes?page=0&size=20"
+      }
+    },
+    {
+      "name": "Prendre en compte alerte",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/alertes/{{alerteId}}/prise-en-compte"
+      }
+    },
+    {
+      "name": "Lister propositions de commande",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/propositions-commandes?page=0&size=20"
+      }
+    },
+    {
+      "name": "Rechercher mouvements de stock",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/mouvements-stock?page=0&size=20"
+      }
+    }
+  ]
+}
