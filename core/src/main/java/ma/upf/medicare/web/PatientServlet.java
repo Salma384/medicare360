@@ -92,6 +92,7 @@ public class PatientServlet extends HttpServlet {
                 return "?ok=1";
             }
             case "affecter" -> patients.affecterMedecin(id, Long.valueOf(req.getParameter("medecin")));
+            case "service" -> patients.affecterService(id, texte(req, "service"));
             case "dossier" -> completer(req, id);
             case "hospitaliser" -> {
                 String sortie = texte(req, "sortie");

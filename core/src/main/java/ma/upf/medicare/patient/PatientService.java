@@ -1,5 +1,6 @@
 package ma.upf.medicare.patient;
 
+import ma.upf.medicare.personnel.Infirmier;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -90,6 +91,15 @@ public class PatientService {
         trouver(patientId).medecinTraitant = m;
     }
 
+    @RolesAllowed("ADMIN")
+    @Audite(action = "AFFECTATION_SERVICE", entite = "Patient")
+    public void affecterService(Long patientId, String service) {
+        if (service == null || service.isBlank()) {
+            throw new PatientException("Le service est vide");
+        }
+        trouver(patientId).service = service.trim();
+    }
+
     @RolesAllowed({"ADMIN", "MEDECIN", "INFIRMIER"})
     @Audite(action = "RECHERCHE", entite = "Patient")
     public List<PatientDTO> rechercher(RechercheDTO r, int page, int taille) {
@@ -131,6 +141,12 @@ public class PatientService {
         }
         if (ctx.isCallerInRole("MEDECIN")) {
             filtres.add(mesPatients(cb, requete, p));
+        } else if (ctx.isCallerInRole("INFIRMIER")) {
+            var services = requete.subquery(String.class);
+            var i = services.from(Infirmier.class);
+            services.select(i.get("service"))
+                    .where(cb.equal(i.get("login"), ctx.getCallerPrincipal().getName()));
+            filtres.add(p.get("service").in(services));
         }
         requete.where(filtres.toArray(new Predicate[0]))
                .orderBy(cb.asc(p.get("nom")), cb.asc(p.get("id")));

@@ -99,6 +99,12 @@
                         <select name="medecin"><c:forEach var="m" items="${medecins}"><option value="${m.id}"><c:out value="${m.libelle}"/></option></c:forEach></select></label>
                     <button type="submit"><fmt:message key="patients.affecter"/></button>
                 </form>
+                <form method="post">${csrf}
+                    <input type="hidden" name="action" value="service">
+                    <input type="hidden" name="id" value="${patient.id}">
+                    <label><fmt:message key="patients.service"/> <input name="service" required></label>
+                    <button type="submit"><fmt:message key="patients.affecterService"/></button>
+                </form>
             </c:if>
             <c:if test="${medecin}">
                 <h2><fmt:message key="patients.hospitalisation"/></h2>
