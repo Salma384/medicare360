@@ -1,9 +1,9 @@
-# Rapport Final OWASP — Notification Service (`feature/notification-boot4-migration`)
+﻿# Rapport Final OWASP — Notification Service (`feature/notification-boot4-migration`)
 
-**Date** : 31 décembre 2026  
-**Worktree** : `C:\Users\pc\Desktop\4TH\medicare360-notification-boot4`  
-**Branche** : `feature/notification-boot4-migration`  
-**SHA de base** : `987a03e`  
+**Date** : 31 décembre 2026
+**Worktree** : `C:\Users\pc\Desktop\4TH\medicare360-notification-boot4`
+**Branche** : `feature/notification-boot4-migration`
+**SHA de base** : `987a03e`
 **Périmètre** : `services/notification-service/` (E3 — F-25, F-26, F-27, RM-05)
 
 ---
