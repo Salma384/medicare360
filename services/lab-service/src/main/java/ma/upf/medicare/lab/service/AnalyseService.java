@@ -1,5 +1,7 @@
 package ma.upf.medicare.lab.service;
 
+import ma.upf.medicare.lab.dto.DemandeAnalyseResponse;
+import ma.upf.medicare.lab.dto.ResultatAnalyseResponse;
 import ma.upf.medicare.lab.entity.DemandeAnalyse;
 import ma.upf.medicare.lab.entity.OutboxEvent;
 import ma.upf.medicare.lab.entity.ResultatAnalyse;
@@ -105,6 +107,55 @@ public class AnalyseService {
     @Transactional(readOnly = true)
     public Page<DemandeAnalyse> lister(Pageable pageable) {
         return demandes.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DemandeAnalyseResponse> listerDtos(Pageable pageable) {
+        return demandes.findAll(pageable).map(DemandeAnalyseResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public DemandeAnalyseResponse consulterDto(Long id) {
+        return DemandeAnalyseResponse.from(consulter(id));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DemandeAnalyseResponse> listerParPatientDtos(String referencePatient, Pageable pageable) {
+        return demandes.findByReferencePatient(referencePatient, pageable).map(DemandeAnalyseResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<ResultatAnalyseResponse> listerResultatsDtos(Long id) {
+        return consulter(id).getResultats().stream().map(ResultatAnalyseResponse::from).toList();
+    }
+
+    @Transactional
+    public DemandeAnalyseResponse preleverDto(Long id) {
+        return DemandeAnalyseResponse.from(prelever(id));
+    }
+
+    @Transactional
+    public DemandeAnalyseResponse demarrerAnalyseDto(Long id) {
+        return DemandeAnalyseResponse.from(demarrerAnalyse(id));
+    }
+
+    @Transactional
+    public ResultatAnalyseResponse saisirResultatDto(
+            Long id, String codeParametre, BigDecimal valeur, String unite,
+            BigDecimal normalMin, BigDecimal normalMax,
+            BigDecimal critiqueMin, BigDecimal critiqueMax, String commentaire) {
+        return ResultatAnalyseResponse.from(saisirResultat(
+            id, codeParametre, valeur, unite, normalMin, normalMax, critiqueMin, critiqueMax, commentaire));
+    }
+
+    @Transactional
+    public DemandeAnalyseResponse validerDto(Long id) {
+        return DemandeAnalyseResponse.from(valider(id));
+    }
+
+    @Transactional
+    public DemandeAnalyseResponse marquerTransmiseDto(Long id) {
+        return DemandeAnalyseResponse.from(marquerTransmise(id));
     }
 
     private static NiveauResultat evaluerNiveau(BigDecimal v, BigDecimal nMin, BigDecimal nMax, BigDecimal cMin, BigDecimal cMax) {
