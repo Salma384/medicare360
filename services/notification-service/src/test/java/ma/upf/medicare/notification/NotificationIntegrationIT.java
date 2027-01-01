@@ -61,6 +61,14 @@ class NotificationIntegrationIT {
         registry.add("spring.mail.port", () -> MAILHOG.getMappedPort(1025));
     }
 
+    @org.springframework.boot.test.context.TestConfiguration
+    static class TestRecipientConfig {
+        @org.springframework.context.annotation.Bean
+        ma.upf.medicare.notification.service.RecipientEmailResolver recipientEmailResolver() {
+            return id -> id + "@medicare360.test";
+        }
+    }
+
     @Autowired
     private JmsTemplate jmsTemplate;
 
@@ -83,8 +91,10 @@ class NotificationIntegrationIT {
             eventId, "ResultatCritiqueDetecte", "MED-IT-1", "Potassium critique 6.8 mmol/L");
 
         long startMs = System.currentTimeMillis();
+        jmsTemplate.setPubSubDomain(true);
         jmsTemplate.convertAndSend("medicare.events", event);
         // Rejeu idempotent
+        jmsTemplate.setPubSubDomain(true);
         jmsTemplate.convertAndSend("medicare.events", event);
 
         Notification saved = null;

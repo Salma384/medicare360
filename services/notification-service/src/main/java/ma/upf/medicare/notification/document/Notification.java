@@ -23,6 +23,10 @@ public class Notification {
     private boolean lue = false;
     private Instant dateCreation = Instant.now();
     private Instant dateLecture;
+    private Instant emailSentAt;
+
+    public Instant getEmailSentAt() { return emailSentAt; }
+    public void marquerEmailEnvoye() { emailSentAt = Instant.now(); }
 
     protected Notification() {}
 

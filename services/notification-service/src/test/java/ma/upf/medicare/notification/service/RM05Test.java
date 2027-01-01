@@ -16,6 +16,28 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class RM05Test {
 
+    @Test
+    void jsonLaboratorySansHeaderConserveLeMedecinEtIdentifiantStable() {
+        String json = """
+            {"eventType":"ResultatCritiqueDetecte","referenceDemande":"DEM-E2E-1",
+             "referenceMedecin":"MED-E2E-1","codeParametre":"POTASSIUM","valeur":6.8,"niveau":"CRITIQUE_HAUT"}
+            """;
+        listener.onMedicareMessage(json);
+        listener.onMedicareMessage(json);
+        String id = java.util.UUID.nameUUIDFromBytes(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        verify(notificationService, times(2)).enregistrer(eq(id), eq("MED-E2E-1"),
+            eq("ResultatCritiqueDetecte"), anyString(), eq(json), eq("IN_APP"));
+    }
+
+    @Test
+    void erreurPersistanceRemontePourRedelivery() {
+        when(notificationService.enregistrer(anyString(), anyString(), anyString(), anyString(), anyString(), anyString()))
+            .thenThrow(new IllegalStateException("Mongo indisponible"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> listener.onMedicareMessage(
+            "{\"eventId\":\"E1\",\"eventType\":\"ResultatCritiqueDetecte\",\"referenceMedecin\":\"MED-1\"}"))
+            .isInstanceOf(IllegalStateException.class);
+    }
+
     @Mock
     private NotificationService notificationService;
 

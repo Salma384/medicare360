@@ -136,7 +136,14 @@ class LabIntegrationIT {
         String destination = outboxEvents.get(0).getDestination();
         // Attente publication JMS réelle par LabOutboxPublisher -> Artemis
         jmsTemplate.setReceiveTimeout(5000);
-        Message received = jmsTemplate.receive(destination);
+        boolean isTopic = "medicare.events".equals(destination);
+        jmsTemplate.setPubSubDomain(isTopic);
+        Message received;
+        try {
+            received = jmsTemplate.receive(destination);
+        } finally {
+            jmsTemplate.setPubSubDomain(false);
+        }
         long elapsedMs = System.currentTimeMillis() - startMs;
 
         assertThat(received).isInstanceOf(TextMessage.class);

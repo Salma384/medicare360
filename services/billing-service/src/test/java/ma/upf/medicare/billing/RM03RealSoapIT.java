@@ -165,6 +165,7 @@ class RM03RealSoapIT {
         String refOp = "OP-AUTO-" + UUID.randomUUID();
         FacturationEvent event = new FacturationEvent(
             UUID.randomUUID().toString(), "CONSULTATION_CLOTUREE", refOp, "PAT-AUTO-1", "STANDARD", new BigDecimal("1000.00"));
+        jmsTemplate.setPubSubDomain(true);
         jmsTemplate.convertAndSend("medicare.events", event);
 
         Facture enAttente = null;
