@@ -1,0 +1,7 @@
+server:
+  port: ${SERVER_PORT:8081}
+pharmacy:
+  alertes:
+    scheduler:
+      enabled: ${PHARMACY_ALERT_SCHEDULER_ENABLED:true}
+      fixed-delay: ${PHARMACY_ALERT_SCHEDULER_DELAY:300000}

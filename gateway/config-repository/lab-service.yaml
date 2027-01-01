@@ -1,0 +1,6 @@
+server:
+  port: ${SERVER_PORT:8082}
+lab:
+  outbox:
+    enabled: ${LAB_OUTBOX_ENABLED:true}
+    fixed-delay: ${LAB_OUTBOX_DELAY:5000}

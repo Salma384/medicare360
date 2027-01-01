@@ -1,0 +1,5 @@
+server:
+  port: ${SERVER_PORT:8084}
+notification:
+  mail:
+    from: ${NOTIFICATION_MAIL_FROM:noreply@medicare360.local}
