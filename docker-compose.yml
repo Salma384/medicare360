@@ -84,6 +84,30 @@ services:
       interval: 10s
       retries: 15
 
+  pharmacy-service:
+    build: ./services/pharmacy-service
+    environment:
+      PHARMACY_DB_URL: jdbc:postgresql://postgres:5432/pharmacy_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ARTEMIS_BROKER_URL: tcp://artemis:61616
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SPRING_JPA_SHOW_SQL: "false"
+    # Acces local uniquement tant que la validation des jetons (S-03) n'est pas en place.
+    ports: ["127.0.0.1:8081:8080"]
+    networks: [backend, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      retries: 20
+
   prometheus:
     image: prom/prometheus:v3.1.0
     volumes:

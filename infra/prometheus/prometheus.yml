@@ -8,3 +8,7 @@ scrape_configs:
   - job_name: artemis
     static_configs:
       - targets: ["artemis:9404"]
+  - job_name: pharmacy
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["pharmacy-service:8080"]
