@@ -1,0 +1,242 @@
+server:
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    config:
+      enabled: ${CONFIG_ENABLED:false}
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:5s}
+          routes:
+            - id: pharmacy-service
+              uri: ${PHARMACY_SERVICE_URL:http://localhost:8080}
+              predicates:
+                - Path=/pharmacy/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: pharmacyCircuitBreaker
+                    fallbackUri: forward:/fallback/pharmacy-service
+                    statusCodes:
+                      - 502
+                      - 503
+                      - 504
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: lab-service
+              uri: ${LAB_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/lab/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: labCircuitBreaker
+                    fallbackUri: forward:/fallback/lab-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: billing-service
+              uri: ${BILLING_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/billing/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: billingCircuitBreaker
+                    fallbackUri: forward:/fallback/billing-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/notifications/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: notificationCircuitBreaker
+                    fallbackUri: forward:/fallback/notification-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: ${CB_SLIDING_WINDOW_SIZE:10}
+        minimumNumberOfCalls: ${CB_MIN_CALLS:5}
+        failureRateThreshold: ${CB_FAILURE_RATE:50}
+        waitDurationInOpenState: ${CB_WAIT_OPEN:10s}
+        permittedNumberOfCallsInHalfOpenState: ${CB_HALF_OPEN_CALLS:3}
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      pharmacyCircuitBreaker:
+        baseConfig: default
+      labCircuitBreaker:
+        baseConfig: default
+      billingCircuitBreaker:
+        baseConfig: default
+      notificationCircuitBreaker:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: ${CB_TIMEOUT:5s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: integration
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  cloud:
+    config:
+      enabled: true
+      fail-fast: true
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: pharmacy-service
+              uri: lb://pharmacy-service
+              predicates:
+                - Path=/pharmacy/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: pharmacyCircuitBreaker
+                    fallbackUri: forward:/fallback/pharmacy-service
+                    statusCodes:
+                      - 502
+                      - 503
+                      - 504
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: lab-service
+              uri: lb://lab-service
+              predicates:
+                - Path=/lab/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: labCircuitBreaker
+                    fallbackUri: forward:/fallback/lab-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: billing-service
+              uri: lb://billing-service
+              predicates:
+                - Path=/billing/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: billingCircuitBreaker
+                    fallbackUri: forward:/fallback/billing-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+            - id: notification-service
+              uri: lb://notification-service
+              predicates:
+                - Path=/notifications/**
+              filters:
+                - StripPrefix=1
+                - name: CircuitBreaker
+                  args:
+                    name: notificationCircuitBreaker
+                    fallbackUri: forward:/fallback/notification-service
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,HEAD
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 200ms
+                      factor: 2
+
+eureka:
+  client:
+    enabled: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
