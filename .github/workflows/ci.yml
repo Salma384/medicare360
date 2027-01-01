@@ -85,11 +85,88 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
-      - name: Test de démarrage de la pharmacie
+      - name: Image Docker de config-server
+        run: docker build -t medicare-config-server:ci gateway/config-server
+
+      - name: Scan Trivy de config-server
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-config-server:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de discovery-server
+        run: docker build -t medicare-discovery-server:ci gateway/discovery-server
+
+      - name: Scan Trivy de discovery-server
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-discovery-server:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de gateway
+        run: docker build -t medicare-gateway:ci gateway
+
+      - name: Scan Trivy de gateway
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-gateway:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de billing-service
+        run: docker build -t medicare-billing-service:ci services/billing-service
+
+      - name: Scan Trivy de billing-service
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-billing-service:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de lab-service
+        run: docker build -t medicare-lab-service:ci services/lab-service
+
+      - name: Scan Trivy de lab-service
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-lab-service:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de notification-service
+        run: docker build -t medicare-notification-service:ci services/notification-service
+
+      - name: Scan Trivy de notification-service
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-notification-service:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Image Docker de mutuelle-soap
+        run: docker build -t medicare-mutuelle-soap:ci mutuelle-soap
+
+      - name: Scan Trivy de mutuelle-soap
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-mutuelle-soap:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Test de démarrage des microservices
         run: |
           cp .env.example .env
-          docker compose up -d --build --wait --wait-timeout 300 pharmacy-service \
-            || { docker compose logs pharmacy-service | tail -80; exit 1; }
+          docker compose up -d --build --wait --wait-timeout 420 pharmacy-service config-server discovery-server gateway billing-service lab-service notification-service mutuelle-soap \
+            || { docker compose ps -a; docker compose logs --tail 60 pharmacy-service config-server discovery-server gateway billing-service lab-service notification-service mutuelle-soap; exit 1; }
 
       - name: Test de démarrage de l'application
         run: |

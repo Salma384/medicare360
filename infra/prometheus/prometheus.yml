@@ -12,3 +12,27 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["pharmacy-service:8080"]
+  - job_name: config-server
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["config-server:8888"]
+  - job_name: discovery-server
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["discovery-server:8761"]
+  - job_name: gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["gateway:8086"]
+  - job_name: billing-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["billing-service:8083"]
+  - job_name: lab-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["lab-service:8082"]
+  - job_name: notification-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["notification-service:8084"]
