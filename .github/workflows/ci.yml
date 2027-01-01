@@ -74,6 +74,23 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+      - name: Image Docker de la pharmacie
+        run: docker build -t medicare-pharmacy:ci services/pharmacy-service
+
+      - name: Scan Trivy de la pharmacie
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: medicare-pharmacy:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Test de démarrage de la pharmacie
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 300 pharmacy-service \
+            || { docker compose logs pharmacy-service | tail -80; exit 1; }
+
       - name: Test de démarrage de l'application
         run: |
           cp .env.example .env
