@@ -1,0 +1,5 @@
+server:
+  port: ${SERVER_PORT:8083}
+billing:
+  mutuelle:
+    wsdl-url: ${MUTUELLE_SOAP_URL:http://localhost:8085/ws/mutuelle?wsdl}
