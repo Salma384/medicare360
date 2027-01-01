@@ -36,6 +36,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class RM05RealLabIT {
 
+    @org.springframework.boot.test.context.TestConfiguration
+    static class RecipientFixture {
+        @org.springframework.context.annotation.Bean
+        ma.upf.medicare.notification.service.RecipientEmailResolver recipients() {
+            return id -> {
+                if (!"MED-E2E-1".equals(id)) throw new IllegalArgumentException("Medecin inconnu");
+                return "med-e2e-1@medicare360.test";
+            };
+        }
+    }
+
     @Container
     static final PostgreSQLContainer<?> LAB_POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
@@ -167,6 +178,7 @@ class RM05RealLabIT {
             assertThat(http.send(HttpRequest.newBuilder(URI.create(base + "/" + demandeId + "/demarrer"))
                 .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
 
+            long triggerNanos = System.nanoTime();
             String resUrl = base + "/" + demandeId + "/resultats?codeParametre=POTASSIUM&valeur=6.8&unite=mmol/L&normalMin=3.5&normalMax=5.0&critiqueMin=2.5&critiqueMax=6.0";
             assertThat(http.send(HttpRequest.newBuilder(URI.create(resUrl))
                 .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
@@ -179,14 +191,23 @@ class RM05RealLabIT {
             Notification notif = null;
             for (int i = 0; i < 40; i++) {
                 var list = repository.findAll();
-                if (!list.isEmpty()) {
-                    notif = list.get(0);
+                notif = list.stream().filter(n -> "ResultatCritiqueDetecte".equals(n.getType())
+                    && "MED-E2E-1".equals(n.getDestinataireId()) && n.getMessage().contains(refDemande))
+                    .findFirst().orElse(null);
+                if (notif != null && notif.getEmailSentAt() != null) {
                     break;
                 }
                 Thread.sleep(250);
             }
+            long observedMs = Duration.ofNanos(System.nanoTime() - triggerNanos).toMillis();
+            var outboxTrace = LAB_POSTGRES.execInContainer("psql", "-U", LAB_POSTGRES.getUsername(),
+                "-d", LAB_POSTGRES.getDatabaseName(), "-Atc",
+                "select destination, statut, payload_json from lab_outbox_events order by id");
+            System.out.println("RM05 outbox " + outboxTrace.getStdout());
             assertThat(notif).isNotNull();
-            emailService.envoyerEmail("med-e2e-1@medicare360.test", "Alerte Critique RM-05", notif.getMessage());
+            assertThat(notif.getEmailSentAt()).isNotNull();
+            System.out.printf("RM05 Mongo id=%s recipient=%s payload=%s observedMs=%d%n",
+                notif.getId(), notif.getDestinataireId(), notif.getMessage(), observedMs);
             long elapsedMs = System.currentTimeMillis() - startMs;
             assertThat(elapsedMs).isLessThan(60_000L);
 
@@ -194,6 +215,7 @@ class RM05RealLabIT {
             HttpResponse<String> mailResp = http.send(
                 HttpRequest.newBuilder(URI.create(mailhogUrl)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
+            System.out.printf("RM05 MailHog observedMs=%d%n", Duration.ofNanos(System.nanoTime() - triggerNanos).toMillis());
             assertThat(mailResp.statusCode()).isEqualTo(200);
             assertThat(mailResp.body()).contains("med-e2e-1@medicare360.test").contains("Alerte Critique RM-05");
         } finally {

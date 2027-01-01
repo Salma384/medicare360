@@ -82,9 +82,19 @@ class BillingIntegrationIT {
             UUID.randomUUID().toString(), "CONSULTATION_CLOTUREE", refOp, "PAT-IT-1", "PREMIUM", new BigDecimal("1000.00"));
 
         // 1. Panne SOAP : publication JMS -> facture créée en EN_ATTENTE_MUTUELLE
-        jmsTemplate.convertAndSend("medicare.events", event);
+        jmsTemplate.setPubSubDomain(true);
+        try {
+            jmsTemplate.convertAndSend("medicare.events", event);
+        } finally {
+            jmsTemplate.setPubSubDomain(false);
+        }
         // Rejeu idempotent
-        jmsTemplate.convertAndSend("medicare.events", event);
+        jmsTemplate.setPubSubDomain(true);
+        try {
+            jmsTemplate.convertAndSend("medicare.events", event);
+        } finally {
+            jmsTemplate.setPubSubDomain(false);
+        }
 
         Facture facture = null;
         for (int i = 0; i < 30; i++) {

@@ -26,7 +26,18 @@ public class LabOutboxPublisher {
     @Transactional
     public void publier() {
         for (OutboxEvent event : outbox.findByStatutOrderByDateCreationAscIdAsc(StatutOutbox.EN_ATTENTE, PageRequest.of(0, 50))) {
-            jmsTemplate.convertAndSend(event.getDestination(), event.getPayloadJson());
+            jmsTemplate.execute(session -> {
+                var payload = (tools.jackson.databind.node.ObjectNode)
+                    new tools.jackson.databind.ObjectMapper().readTree(event.getPayloadJson());
+                payload.put("eventId", event.getEventId());
+                jakarta.jms.Destination destination = "medicare.events".equals(event.getDestination())
+                    ? session.createTopic(event.getDestination()) : session.createQueue(event.getDestination());
+                try (var producer = session.createProducer(destination)) {
+                    producer.setDeliveryMode(jakarta.jms.DeliveryMode.PERSISTENT);
+                    producer.send(session.createTextMessage(payload.toString()));
+                }
+                return null;
+            });
             event.marquerPublie();
         }
     }

@@ -10,14 +10,24 @@ import org.springframework.stereotype.Service;
 public class NotificationService {
 
     private final NotificationRepository repository;
+    private CriticalResultEmailService criticalEmails;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setCriticalEmails(CriticalResultEmailService criticalEmails) {
+        this.criticalEmails = criticalEmails;
+    }
 
     public NotificationService(NotificationRepository repository) {
         this.repository = repository;
     }
 
     public Notification enregistrer(String eventId, String destinataireId, String type, String titre, String message, String canal) {
-        return repository.findByEventId(eventId)
+        Notification notification = repository.findByEventId(eventId)
             .orElseGet(() -> repository.save(new Notification(eventId, destinataireId, type, titre, message, canal)));
+        if (criticalEmails != null) {
+            criticalEmails.send(notification);
+        }
+        return notification;
     }
 
     public Page<Notification> listerPourUtilisateur(String destinataireId, Pageable pageable) {

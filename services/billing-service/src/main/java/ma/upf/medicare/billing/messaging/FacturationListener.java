@@ -15,7 +15,11 @@ public class FacturationListener {
         this.factureService = factureService;
     }
 
-    @JmsListener(destination = "${billing.jms.events-topic:medicare.events}")
+    @JmsListener(
+            destination = "${billing.jms.events-topic:medicare.events}",
+            containerFactory = "topicListenerFactory",
+            subscription = "billing-medicare-events"
+    )
     public void onEvenementFacturable(FacturationEvent event) {
         if (event == null || event.referenceOperation() == null || event.montantTotal() == null) {
             return;
