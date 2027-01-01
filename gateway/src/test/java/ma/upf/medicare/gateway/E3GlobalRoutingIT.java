@@ -42,6 +42,9 @@ class E3GlobalRoutingIT {
                 .withUsername("medicare")
                 .withPassword("medicare");
              MongoDBContainer mongo = new MongoDBContainer("mongo:7");
+             GenericContainer<?> mailhog = new GenericContainer<>("mailhog/mailhog:v1.0.1")
+                     .withExposedPorts(1025, 8025)
+                     .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofSeconds(60)));
              GenericContainer<?> artemis = new GenericContainer<>("apache/activemq-artemis:latest-alpine")
                      .withExposedPorts(61616)
                      .withEnv("ARTEMIS_USER", "medicare")
@@ -51,6 +54,7 @@ class E3GlobalRoutingIT {
             postgres.start();
             mongo.start();
             artemis.start();
+            mailhog.start();
 
             String pgHost = postgres.getHost();
             int pgPort = postgres.getMappedPort(5432);
@@ -164,6 +168,10 @@ class E3GlobalRoutingIT {
                         "--EUREKA_URL=" + eurekaUrl,
                         "--eureka.instance.non-secure-port=" + notificationPort,
                         "--spring.mongodb.uri=" + mongoUri,
+                        "--spring.mail.host=" + mailhog.getHost(),
+                        "--spring.mail.port=" + mailhog.getMappedPort(1025),
+                        "--spring.mail.properties.mail.smtp.auth=false",
+                        "--spring.mail.properties.mail.smtp.starttls.enable=false",
                         "--spring.artemis.broker-url=" + artemisUrl,
                         "--spring.artemis.user=medicare",
                         "--spring.artemis.password=medicare");
@@ -309,9 +317,24 @@ class E3GlobalRoutingIT {
         }
     }
 
+    private final java.util.Set<Integer> allocatedPorts = new java.util.HashSet<>();
+
     private int findFreePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
+        for (int attempt = 0; attempt < 200; attempt++) {
+            int port = java.util.concurrent.ThreadLocalRandom.current()
+                    .nextInt(20000, 30000);
+
+            if (allocatedPorts.contains(port)) {
+                continue;
+            }
+
+            try (ServerSocket socket = new ServerSocket(port)) {
+                allocatedPorts.add(port);
+                return port;
+            } catch (java.net.BindException ignored) {
+                // Port already occupied, try another one.
+            }
         }
+        throw new IOException("No available integration test port");
     }
 }
