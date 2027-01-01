@@ -102,8 +102,8 @@ class E3BusinessIntegrationIT {
                 String pharmBase = "http://localhost:" + pharmacyPort;
                 String notifBase = "http://localhost:" + notificationPort;
 
-                awaitHealth(pharmBase + "/actuator/health", 90_000);
-                awaitHealth(notifBase + "/actuator/health", 90_000);
+                awaitHealth(pharmacyProc, pharmBase + "/actuator/health", 180_000);
+                awaitHealth(notificationProc, notifBase + "/actuator/health", 180_000);
 
                 // 1. Créer médicament avec seuilMinimal = 10
                 HttpHeaders jsonHeaders = new HttpHeaders();
@@ -234,9 +234,9 @@ class E3BusinessIntegrationIT {
         return pb.start();
     }
 
-    private void awaitHealth(String url, long timeoutMs) throws InterruptedException {
+    private void awaitHealth(Process proc, String url, long timeoutMs) throws InterruptedException {
         long deadline = System.currentTimeMillis() + timeoutMs;
-        while (System.currentTimeMillis() < deadline) {
+        while (System.currentTimeMillis() < deadline && proc.isAlive()) {
             try {
                 ResponseEntity<String> r = restTemplate.getForEntity(url, String.class);
                 if (r.getStatusCode() == HttpStatus.OK && r.getBody() != null && r.getBody().contains("UP")) {
@@ -247,6 +247,18 @@ class E3BusinessIntegrationIT {
             }
             Thread.sleep(500);
         }
+        try (var logs = java.nio.file.Files.list(Path.of("target"))) {
+            for (Path log : logs.filter(p -> p.toString().endsWith("-it.log")).toList()) {
+                System.err.println("=== CHILD PROCESS LOG: " + log + " ===");
+                var lines = java.nio.file.Files.readAllLines(log);
+                lines.stream()
+                    .skip(Math.max(0, lines.size() - 80))
+                    .forEach(System.err::println);
+            }
+        } catch (IOException e) {
+            System.err.println("Cannot read child logs: " + e.getMessage());
+        }
+
         throw new IllegalStateException("Service did not become healthy at " + url);
     }
 

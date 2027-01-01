@@ -168,10 +168,10 @@ class E3GlobalRoutingIT {
                         "--spring.artemis.user=medicare",
                         "--spring.artemis.password=medicare");
 
-                awaitHealth(pharmacyProc, "pharmacy-service-it.log", "http://localhost:" + pharmacyPort + "/actuator/health", 90_000);
-                awaitHealth(labProc, "lab-service-it.log", "http://localhost:" + labPort + "/actuator/health", 90_000);
-                awaitHealth(billingProc, "billing-service-it.log", "http://localhost:" + billingPort + "/actuator/health", 90_000);
-                awaitHealth(notificationProc, "notification-service-it.log", "http://localhost:" + notificationPort + "/actuator/health", 90_000);
+                awaitHealth(pharmacyProc, "pharmacy-service-it.log", "http://localhost:" + pharmacyPort + "/actuator/health", 180_000);
+                awaitHealth(labProc, "lab-service-it.log", "http://localhost:" + labPort + "/actuator/health", 180_000);
+                awaitHealth(billingProc, "billing-service-it.log", "http://localhost:" + billingPort + "/actuator/health", 180_000);
+                awaitHealth(notificationProc, "notification-service-it.log", "http://localhost:" + notificationPort + "/actuator/health", 180_000);
 
                 for (String app : new String[]{"PHARMACY-SERVICE", "LAB-SERVICE", "BILLING-SERVICE", "NOTIFICATION-SERVICE"}) {
                     awaitEurekaApp(eurekaBase + "/eureka/apps/" + app, 30_000);
@@ -266,6 +266,18 @@ class E3GlobalRoutingIT {
             }
             Thread.sleep(500);
         }
+        try (var logs = java.nio.file.Files.list(Path.of("target"))) {
+            for (Path log : logs.filter(p -> p.toString().endsWith("-it.log")).toList()) {
+                System.err.println("=== CHILD PROCESS LOG: " + log + " ===");
+                var lines = java.nio.file.Files.readAllLines(log);
+                lines.stream()
+                    .skip(Math.max(0, lines.size() - 80))
+                    .forEach(System.err::println);
+            }
+        } catch (IOException e) {
+            System.err.println("Cannot read child logs: " + e.getMessage());
+        }
+
         throw new IllegalStateException("Service did not become healthy at " + url);
     }
 
