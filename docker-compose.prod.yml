@@ -10,3 +10,24 @@ services:
   pharmacy-service:
     build: !reset null
     image: ghcr.io/salma384/medicare360-pharmacy-service:${VERSION:-0.1.0}
+  config-server:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-config-server:${VERSION:-0.1.0}
+  discovery-server:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-discovery-server:${VERSION:-0.1.0}
+  gateway:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-gateway:${VERSION:-0.1.0}
+  billing-service:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-billing-service:${VERSION:-0.1.0}
+  lab-service:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-lab-service:${VERSION:-0.1.0}
+  notification-service:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-notification-service:${VERSION:-0.1.0}
+  mutuelle-soap:
+    build: !reset null
+    image: ghcr.io/salma384/medicare360-mutuelle-soap:${VERSION:-0.1.0}

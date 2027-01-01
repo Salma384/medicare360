@@ -108,6 +108,136 @@ services:
       interval: 10s
       retries: 20
 
+  config-server:
+    build: ./gateway/config-server
+    environment:
+      CONFIG_REPOSITORY_LOCATION: file:/config/
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    volumes: ["./gateway/config-repository:/config:ro"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8888/actuator/health"]
+      interval: 10s
+      retries: 30
+
+  discovery-server:
+    build: ./gateway/discovery-server
+    environment:
+      EUREKA_HOSTNAME: discovery-server
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    ports: ["127.0.0.1:8761:8761"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8761/actuator/health"]
+      interval: 10s
+      retries: 30
+
+  gateway:
+    build: ./gateway
+    environment:
+      PHARMACY_SERVICE_URL: http://pharmacy-service:8080
+      LAB_SERVICE_URL: http://lab-service:8082
+      BILLING_SERVICE_URL: http://billing-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    # Acces local uniquement tant que la validation des jetons (S-03) n'est pas en place.
+    ports: ["127.0.0.1:8086:8086"]
+    networks: [frontend, backend]
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8086/actuator/health"]
+      interval: 10s
+      retries: 30
+
+  mutuelle-soap:
+    build: ./mutuelle-soap
+    volumes: [mutuelle_data:/app/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8085/ws/mutuelle?wsdl"]
+      interval: 10s
+      retries: 30
+
+  billing-service:
+    build: ./services/billing-service
+    environment:
+      BILLING_DB_URL: jdbc:postgresql://postgres:5432/billing_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ARTEMIS_BROKER_URL: tcp://artemis:61616
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      MUTUELLE_SOAP_URL: http://mutuelle-soap:8085/ws/mutuelle?wsdl
+      BILLING_MUTUELLE_ENDPOINT_URL: http://mutuelle-soap:8085/ws/mutuelle
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    networks: [backend, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+      mutuelle-soap:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/actuator/health"]
+      interval: 10s
+      retries: 30
+
+  lab-service:
+    build: ./services/lab-service
+    environment:
+      LAB_DB_URL: jdbc:postgresql://postgres:5432/lab_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ARTEMIS_BROKER_URL: tcp://artemis:61616
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    networks: [backend, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      retries: 30
+
+  notification-service:
+    build: ./services/notification-service
+    environment:
+      NOTIFICATION_MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/notification_db?authSource=admin
+      SPRING_MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/notification_db?authSource=admin
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      ARTEMIS_BROKER_URL: tcp://artemis:61616
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    networks: [backend, data]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8084/actuator/health"]
+      interval: 10s
+      retries: 30
+
   prometheus:
     image: prom/prometheus:v3.1.0
     volumes:
@@ -180,3 +310,4 @@ volumes:
   mongo_data:
   artemis_data:
   uploads_data:
+  mutuelle_data:
