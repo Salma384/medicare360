@@ -1,6 +1,6 @@
-includeObjectNames: ["org.apache.activemq.artemis:*"]
+includeObjectNames: ["org.apache.activemq.artemis:*", "org.apache.artemis:*"]
 rules:
-  - pattern: 'org.apache.activemq.artemis<broker="([^"]*)", component=addresses, address="([^"]*)", subcomponent=queues, routing-type="([^"]*)", queue="([^"]*)"><>MessageCount'
+  - pattern: 'org.apache.(?:activemq.)?artemis<broker="([^"]*)", component=addresses, address="([^"]*)", subcomponent=queues, routing-type="([^"]*)", queue="([^"]*)"><>MessageCount'
     name: artemis_queue_message_count
     labels:
       queue: "$4"
