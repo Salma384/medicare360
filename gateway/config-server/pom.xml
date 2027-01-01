@@ -23,6 +23,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Corrige CVE-2026-8763 (Bouncy Castle) -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>1.85</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
