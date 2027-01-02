@@ -23,6 +23,8 @@ jobs:
           cache: maven
 
       - name: Compilation, tests et couverture
+        env:
+          MEDICARE_SECURITY_ENABLED: "false" # tests metier sans Keycloak
         run: |
           for pom in $(find . -name pom.xml -not -path '*/target/*'); do
             mvn -B -f "$pom" verify
@@ -167,6 +169,12 @@ jobs:
           cp .env.example .env
           docker compose up -d --build --wait --wait-timeout 420 pharmacy-service config-server discovery-server gateway billing-service lab-service notification-service mutuelle-soap \
             || { docker compose ps -a; docker compose logs --tail 60 pharmacy-service config-server discovery-server gateway billing-service lab-service notification-service mutuelle-soap; exit 1; }
+
+      - name: Le Gateway refuse un appel sans jeton
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8086/pharmacy/api/v1/medicaments)
+          echo "Reponse sans jeton : $code"
+          test "$code" = 401
 
       - name: Test de démarrage de l'application
         run: |
